@@ -34,7 +34,7 @@ public class FolioService
     }
 
     // ===== Service charge or tax =====
-    public Task<ServiceResult<FolioDto>> AddChargeAsync(int folioId, ChargeRequest req, int userId) =>
+    public Task<Result<FolioDto>> AddChargeAsync(int folioId, ChargeRequest req, int userId) =>
         PostAsync(folioId, folio =>
         {
             if (!HasAtMostTwoDecimals(req.Amount))
@@ -57,7 +57,7 @@ public class FolioService
         });
 
     // ===== Payment =====
-    public Task<ServiceResult<FolioDto>> AddPaymentAsync(int folioId, PaymentRequest req, int userId) =>
+    public Task<Result<FolioDto>> AddPaymentAsync(int folioId, PaymentRequest req, int userId) =>
         PostAsync(folioId, folio =>
         {
             if (!HasAtMostTwoDecimals(req.Amount))
@@ -84,7 +84,7 @@ public class FolioService
         });
 
     // ===== Discount or correction (managers only, enforced in the controller) =====
-    public Task<ServiceResult<FolioDto>> AddAdjustmentAsync(int folioId, AdjustmentRequest req, int userId) =>
+    public Task<Result<FolioDto>> AddAdjustmentAsync(int folioId, AdjustmentRequest req, int userId) =>
         PostAsync(folioId, folio =>
         {
             if (req.Amount == 0)
@@ -107,7 +107,7 @@ public class FolioService
         });
 
     // Lock the folio, check it is open, let the caller add a line, recalculate and save
-    private async Task<ServiceResult<FolioDto>> PostAsync(int folioId, Func<Folio, (int Code, string Message)?> change)
+    private async Task<Result<FolioDto>> PostAsync(int folioId, Func<Folio, (int Code, string Message)?> change)
     {
         await using var tx = await _db.Database.BeginTransactionAsync();
 
@@ -125,13 +125,13 @@ public class FolioService
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
 
-        return ServiceResult<FolioDto>.Ok((await GetAsync(folioId))!);
+        return Result<FolioDto>.Ok((await GetAsync(folioId))!);
     }
 
     private static bool HasAtMostTwoDecimals(decimal value) => decimal.Round(value, 2) == value;
 
     private static string Money(decimal value) => value.ToString("0.00", CultureInfo.InvariantCulture);
 
-    private static ServiceResult<FolioDto> Fail(int statusCode, string message) =>
-        ServiceResult<FolioDto>.Fail(statusCode, message);
+    private static Result<FolioDto> Fail(int statusCode, string message) =>
+        Result<FolioDto>.Fail(statusCode, message);
 }

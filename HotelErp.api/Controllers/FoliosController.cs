@@ -6,9 +6,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HotelErp.Api.Controllers;
 
-[ApiController]
 [Authorize]
-public class FoliosController : ControllerBase
+public class FoliosController : ApiControllerBase
 {
     private readonly FolioService _folios;
 
@@ -18,7 +17,8 @@ public class FoliosController : ControllerBase
     public async Task<ActionResult<FolioDto>> Get(int id)
     {
         var dto = await _folios.GetAsync(id);
-        if (dto is null) return NotFound(new { message = "Folio not found" });
+        if (dto is null)
+            return NotFound(new { code = "Folio.NotFound", message = "Folio not found" });
         return dto;
     }
 
@@ -26,7 +26,8 @@ public class FoliosController : ControllerBase
     public async Task<ActionResult<FolioDto>> GetByStay(int stayId)
     {
         var dto = await _folios.GetByStayAsync(stayId);
-        if (dto is null) return NotFound(new { message = "Folio not found for this stay" });
+        if (dto is null)
+            return NotFound(new { code = "Folio.NotFound", message = "Folio not found for this stay" });
         return dto;
     }
 
@@ -45,14 +46,5 @@ public class FoliosController : ControllerBase
     public async Task<ActionResult<FolioDto>> AddAdjustment(int id, AdjustmentRequest req) =>
         ToAction(await _folios.AddAdjustmentAsync(id, req, UserId()));
 
-    // ---- helpers ----
-
     private int UserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-
-    private ActionResult<FolioDto> ToAction(ServiceResult<FolioDto> result)
-    {
-        if (!result.Success)
-            return StatusCode(result.StatusCode, new { message = result.Message });
-        return result.Value!;
-    }
 }

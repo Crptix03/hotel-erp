@@ -11,7 +11,7 @@ public class CheckInService
 
     public CheckInService(AppDbContext db) => _db = db;
 
-    public async Task<ServiceResult<CheckInResultDto>> CheckInAsync(int reservationId, CheckInRequest req, int userId)
+    public async Task<Result<CheckInResultDto>> CheckInAsync(int reservationId, CheckInRequest req, int userId)
     {
         // ----- 1. validateGovernmentId: checks that need no database -----
         if (!Enum.TryParse<GovernmentIdType>(req.IdType, true, out var idType) || !Enum.IsDefined(idType))
@@ -187,11 +187,11 @@ public class CheckInService
             .OrderBy(s => s.Id)
             .ToListAsync();
 
-        return ServiceResult<CheckInResultDto>.Ok(new CheckInResultDto(
+        return Result<CheckInResultDto>.Ok(new CheckInResultDto(
             reservation.Id, reservation.ReservationNo, reservation.Status,
             loaded.Select(StayMapping.ToDto).ToList()));
     }
 
-    private static ServiceResult<CheckInResultDto> Fail(int statusCode, string message) =>
-        ServiceResult<CheckInResultDto>.Fail(statusCode, message);
+    private static Result<CheckInResultDto> Fail(int statusCode, string message) =>
+        Result<CheckInResultDto>.Fail(statusCode, message);
 }

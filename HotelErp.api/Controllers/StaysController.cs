@@ -9,9 +9,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HotelErp.Api.Controllers;
 
-[ApiController]
 [Authorize]
-public class StaysController : ControllerBase
+public class StaysController : ApiControllerBase
 {
     private readonly AppDbContext _db;
     private readonly CheckInService _checkIn;
@@ -27,12 +26,7 @@ public class StaysController : ControllerBase
     public async Task<ActionResult<CheckInResultDto>> CheckIn(int reservationId, CheckInRequest req)
     {
         var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-        var result = await _checkIn.CheckInAsync(reservationId, req, userId);
-
-        if (!result.Success)
-            return StatusCode(result.StatusCode, new { message = result.Message });
-
-        return result.Value!;
+        return ToAction(await _checkIn.CheckInAsync(reservationId, req, userId));
     }
 
     // Who is in the hotel? Example: /api/stays?propertyId=1&status=CheckedIn
@@ -51,7 +45,8 @@ public class StaysController : ControllerBase
         if (!string.IsNullOrWhiteSpace(status))
         {
             var known = StayStatus.Normalize(status);
-            if (known is null) return BadRequest(new { message = "Unknown status. Use CheckedIn or CheckedOut" });
+            if (known is null)
+                return BadRequest(new { code = "Stay.InvalidStatus", message = "Unknown status. Use CheckedIn or CheckedOut" });
             query = query.Where(s => s.Status == known);
         }
 
@@ -89,7 +84,8 @@ public class StaysController : ControllerBase
     public async Task<ActionResult<StayDto>> Get(int id)
     {
         var stay = await _db.Stays.AsNoTracking().WithDetails().FirstOrDefaultAsync(s => s.Id == id);
-        if (stay is null) return NotFound(new { message = "Stay not found" });
+        if (stay is null)
+            return NotFound(new { code = "Stay.NotFound", message = "Stay not found" });
         return StayMapping.ToDto(stay);
     }
 }

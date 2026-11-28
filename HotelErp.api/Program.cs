@@ -52,6 +52,7 @@ builder.Services.AddScoped<RateCalculator>(); builder.Services.AddScoped<RateCal
 builder.Services.AddScoped<CheckInService>();
 builder.Services.AddScoped<FolioService>();
 builder.Services.AddScoped<IAmenityService, AmenityService>();
+builder.Services.AddScoped<IRoomTypeService, RoomTypeService>();
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

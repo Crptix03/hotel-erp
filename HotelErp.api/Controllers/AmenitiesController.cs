@@ -1,66 +1,34 @@
-﻿using HotelErp.Api.Data;
-using HotelErp.Api.DTOs;
-using HotelErp.Api.Models;
+﻿using HotelErp.Api.DTOs;
+using HotelErp.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace HotelErp.Api.Controllers;
 
-[ApiController]
 [Route("api/amenities")]
 [Authorize]
-public class AmenitiesController : ControllerBase
+public class AmenitiesController : ApiControllerBase
 {
-    private readonly AppDbContext _db;
+    private readonly IAmenityService _amenities;
 
-    public AmenitiesController(AppDbContext db) => _db = db;
+    public AmenitiesController(IAmenityService amenities) => _amenities = amenities;
 
     [HttpGet]
     public async Task<ActionResult<List<AmenityDto>>> GetAll() =>
-        await _db.Amenities.AsNoTracking()
-            .OrderBy(a => a.Name)
-            .Select(a => new AmenityDto(a.Id, a.Name, a.Category))
-            .ToListAsync();
+        await _amenities.GetAllAsync();
 
     [Authorize(Roles = "Manager")]
     [HttpPost]
-    public async Task<ActionResult<AmenityDto>> Create(AmenitySaveRequest req)
-    {
-        if (await _db.Amenities.AnyAsync(a => a.Name == req.Name))
-            return Conflict(new { message = "This amenity already exists" });
-
-        var entity = new Amenity { Name = req.Name.Trim(), Category = req.Category.Trim() };
-        _db.Amenities.Add(entity);
-        await _db.SaveChangesAsync();
-        return Ok(new AmenityDto(entity.Id, entity.Name, entity.Category));
-    }
+    public async Task<ActionResult<AmenityDto>> Create(AmenitySaveRequest req) =>
+        ToAction(await _amenities.CreateAsync(req));
 
     [Authorize(Roles = "Manager")]
     [HttpPut("{id:int}")]
-    public async Task<ActionResult<AmenityDto>> Update(int id, AmenitySaveRequest req)
-    {
-        var entity = await _db.Amenities.FindAsync(id);
-        if (entity is null) return NotFound(new { message = "Amenity not found" });
-
-        if (await _db.Amenities.AnyAsync(a => a.Name == req.Name && a.Id != id))
-            return Conflict(new { message = "This amenity already exists" });
-
-        entity.Name = req.Name.Trim();
-        entity.Category = req.Category.Trim();
-        await _db.SaveChangesAsync();
-        return new AmenityDto(entity.Id, entity.Name, entity.Category);
-    }
+    public async Task<ActionResult<AmenityDto>> Update(int id, AmenitySaveRequest req) =>
+        ToAction(await _amenities.UpdateAsync(id, req));
 
     [Authorize(Roles = "Manager")]
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id)
-    {
-        var entity = await _db.Amenities.FindAsync(id);
-        if (entity is null) return NotFound(new { message = "Amenity not found" });
-
-        _db.Amenities.Remove(entity);
-        await _db.SaveChangesAsync();
-        return NoContent();
-    }
+    public async Task<IActionResult> Delete(int id) =>
+        ToAction(await _amenities.DeleteAsync(id));
 }

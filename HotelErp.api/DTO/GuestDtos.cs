@@ -2,9 +2,6 @@
 
 namespace HotelErp.Api.DTOs;
 
-// Wraps one page of results, so Angular knows how many pages there are
-public record PagedResult<T>(List<T> Items, int Total, int Page, int PageSize);
-
 public record GuestIdDocumentDto(
     int Id, int GuestId, string IdType, string IdNumberMasked, string IssuingCountry,
     DateOnly? ExpiryDate, bool IsExpired, bool IsVerified, string? VerifiedByName, DateTime? VerifiedAt);

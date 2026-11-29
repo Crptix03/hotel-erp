@@ -4,15 +4,12 @@ using HotelErp.Api.Models;
 
 namespace HotelErp.Api.Services;
 
-public class RateCalculator
+public class RateCalculator : IRateCalculator
 {
     // Nights that count as "weekend nights". Change these if the hotel uses other days.
     private static readonly HashSet<DayOfWeek> WeekendNights =
         new() { DayOfWeek.Friday, DayOfWeek.Saturday };
 
-    public const int MaxNights = 365;
-
-    // Pure calculation: it never touches the database, so it is easy to test.
     public QuoteDto Calculate(RoomType roomType, RatePlan plan, DateOnly checkIn, DateOnly checkOut)
     {
         var nights = checkOut.DayNumber - checkIn.DayNumber;

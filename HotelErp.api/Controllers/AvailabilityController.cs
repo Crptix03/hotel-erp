@@ -14,9 +14,9 @@ namespace HotelErp.Api.Controllers;
 public class AvailabilityController : ControllerBase
 {
     private readonly AppDbContext _db;
-    private readonly RateCalculator _calculator;
+    private readonly IRateCalculator _calculator;
 
-    public AvailabilityController(AppDbContext db, RateCalculator calculator)
+    public AvailabilityController(AppDbContext db, IRateCalculator calculator)
     {
         _db = db;
         _calculator = calculator;

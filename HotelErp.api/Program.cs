@@ -48,7 +48,9 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
-builder.Services.AddScoped<RateCalculator>(); builder.Services.AddScoped<RateCalculator>();
+builder.Services.AddScoped<IRateCalculator, RateCalculator>();
+builder.Services.AddScoped<IRatePlanService, RatePlanService>();
+builder.Services.AddScoped<IRateQuoteService, RateQuoteService>();
 builder.Services.AddScoped<CheckInService>();
 builder.Services.AddScoped<FolioService>();
 builder.Services.AddScoped<IAmenityService, AmenityService>();

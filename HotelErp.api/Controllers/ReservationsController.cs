@@ -15,9 +15,9 @@ namespace HotelErp.Api.Controllers;
 public class ReservationsController : ControllerBase
 {
     private readonly AppDbContext _db;
-    private readonly RateCalculator _calculator;
+    private readonly IRateCalculator _calculator;
 
-    public ReservationsController(AppDbContext db, RateCalculator calculator)
+    public ReservationsController(AppDbContext db, IRateCalculator calculator)
     {
         _db = db;
         _calculator = calculator;

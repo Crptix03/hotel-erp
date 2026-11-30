@@ -1,10 +1,14 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 
 namespace HotelErp.Api.Controllers;
 
 [ApiController]
 public abstract class ApiControllerBase : ControllerBase
 {
+    // The id of the logged-in user, read from the login token
+    protected int CurrentUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
     protected ActionResult<T> ToAction<T>(Result<T> result)
     {
         if (!result.IsSuccess) return ErrorResponse(result.Error!);

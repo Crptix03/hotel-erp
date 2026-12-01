@@ -1,4 +1,5 @@
-﻿using HotelErp.Api.Data;
+﻿using HotelErp.Api.Common;
+using HotelErp.Api.Data;
 using HotelErp.Api.DTOs;
 using HotelErp.Api.Mappers;
 using HotelErp.Api.Models;

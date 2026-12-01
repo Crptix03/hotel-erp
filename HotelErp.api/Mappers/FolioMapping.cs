@@ -2,9 +2,9 @@
 using HotelErp.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace HotelErp.Api.Services;
+namespace HotelErp.Api.Mappers;
 
-public static class FolioMapping
+public static class FolioMapper
 {
     public static IQueryable<Folio> WithDetails(this IQueryable<Folio> query) => query
         .Include(f => f.Lines).ThenInclude(l => l.PostedBy)
@@ -13,7 +13,8 @@ public static class FolioMapping
         .Include(f => f.Stay).ThenInclude(s => s.ReservationItem).ThenInclude(i => i.RoomType)
         .Include(f => f.Stay).ThenInclude(s => s.ReservationItem).ThenInclude(i => i.Room);
 
-    public static FolioDto ToDto(Folio f)
+    // The folio must be loaded with WithDetails()
+    public static FolioDto ToDto(this Folio f)
     {
         var item = f.Stay.ReservationItem;
         var reservation = item.Reservation;

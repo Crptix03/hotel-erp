@@ -1,10 +1,10 @@
-using HotelErp.Api.Data;
-using Microsoft.EntityFrameworkCore;
 using System.Text;
+using HotelErp.Api.Data;
+using HotelErp.Api.Extensions;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
-using HotelErp.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,20 +48,7 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
-builder.Services.AddScoped<IRateCalculator, RateCalculator>();
-builder.Services.AddScoped<IRatePlanService, RatePlanService>();
-builder.Services.AddScoped<IRateQuoteService, RateQuoteService>();
-builder.Services.AddScoped<CheckInService>();
-builder.Services.AddScoped<FolioService>();
-builder.Services.AddScoped<IAmenityService, AmenityService>();
-builder.Services.AddScoped<IRoomTypeService, RoomTypeService>();
-builder.Services.AddScoped<IPropertyService, PropertyService>();
-builder.Services.AddScoped<IRoomService, RoomService>();
-builder.Services.AddScoped<IGuestService, GuestService>();
-builder.Services.AddScoped<IAvailabilityService, AvailabilityService>();
-builder.Services.AddScoped<IReservationService, ReservationService>();
-builder.Services.AddScoped<ITokenService, TokenService>();
-builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddApplicationServices();
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

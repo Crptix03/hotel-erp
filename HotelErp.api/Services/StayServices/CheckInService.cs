@@ -1,33 +1,34 @@
 ﻿using HotelErp.Api.Data;
 using HotelErp.Api.DTOs;
+using HotelErp.Api.Mappers;
 using HotelErp.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace HotelErp.Api.Services;
 
-public class CheckInService
+public class CheckInService : ICheckInService
 {
     private readonly AppDbContext _db;
 
     public CheckInService(AppDbContext db) => _db = db;
 
-    public async Task<Result<CheckInResultDto>> CheckInAsync(int reservationId, CheckInRequest req, int userId)
+    public async Task<Result<CheckInResultDto>> CheckInAsync(int reservationId, CheckInRequest request, int userId)
     {
         // ----- 1. validateGovernmentId: checks that need no database -----
-        if (!Enum.TryParse<GovernmentIdType>(req.IdType, true, out var idType) || !Enum.IsDefined(idType))
-            return Fail(400, "Unknown ID type. Use NationalId, Passport or DrivingLicense");
+        if (!Enum.TryParse<GovernmentIdType>(request.IdType, true, out var idType) || !Enum.IsDefined(idType))
+            return Invalid("CheckIn.InvalidIdType", "Unknown ID type. Use NationalId, Passport or DrivingLicense");
 
         var today = StayRules.Today();
-        if (req.ExpiryDate.HasValue && req.ExpiryDate.Value < today)
-            return Fail(400, "This ID has expired. Ask the guest for a valid ID");
+        if (request.ExpiryDate.HasValue && request.ExpiryDate.Value < today)
+            return Invalid("CheckIn.IdExpired", "This ID has expired. Ask the guest for a valid ID");
 
-        var idNumber = req.IdNumber.Trim();
-        var country = req.IssuingCountry.Trim();
+        var idNumber = request.IdNumber.Trim();
+        var country = request.IssuingCountry.Trim();
 
-        var choices = req.Rooms ?? new List<RoomChoice>();
+        var choices = request.Rooms ?? new List<RoomChoice>();
         if (choices.Select(c => c.ItemId).Distinct().Count() != choices.Count ||
             choices.Select(c => c.RoomId).Distinct().Count() != choices.Count)
-            return Fail(400, "Each item and each room can be listed only once");
+            return Invalid("CheckIn.DuplicateRoomChoice", "Each item and each room can be listed only once");
 
         // ----- 2. Lock the hotel, then read the reservation -----
         // We lock BEFORE reading the status, so a second request for the same reservation waits
@@ -36,7 +37,8 @@ public class CheckInService
             .Where(r => r.Id == reservationId)
             .Select(r => (int?)r.PropertyId)
             .FirstOrDefaultAsync();
-        if (propertyId is null) return Fail(404, "Reservation not found");
+        if (propertyId is null)
+            return NotFound("Reservation.NotFound", "Reservation not found");
 
         await using var tx = await _db.Database.BeginTransactionAsync();
         await _db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({(long)propertyId.Value})");
@@ -46,17 +48,18 @@ public class CheckInService
             .FirstAsync(r => r.Id == reservationId);
 
         if (reservation.Status != ReservationStatus.Confirmed)
-            return Fail(409, $"A {reservation.Status} reservation cannot be checked in");
+            return Conflict("Reservation.InvalidStatus", $"A {reservation.Status} reservation cannot be checked in");
         if (today < reservation.CheckInDate)
-            return Fail(409, $"This guest is booked from {reservation.CheckInDate}. Check-in is not possible before that date");
+            return Conflict("CheckIn.TooEarly",
+                $"This guest is booked from {reservation.CheckInDate}. Check-in is not possible before that date");
         if (today >= reservation.CheckOutDate)
-            return Fail(409, "The dates of this reservation have passed");
+            return Conflict("CheckIn.DatesPassed", "The dates of this reservation have passed");
 
         var items = reservation.Items.OrderBy(i => i.Id).ToList();
         foreach (var c in choices)
         {
             if (items.All(i => i.Id != c.ItemId))
-                return Fail(400, $"Item {c.ItemId} is not part of this reservation");
+                return Invalid("CheckIn.ItemNotInReservation", $"Item {c.ItemId} is not part of this reservation");
         }
 
         // ----- 3. getAvailableRoom: pick a clean, free room for every booked item -----
@@ -90,11 +93,12 @@ public class CheckInService
                 // the agent chose a room
                 room = rooms.FirstOrDefault(r => r.Id == choice.RoomId);
                 if (room is null || room.RoomTypeId != item.RoomTypeId)
-                    return Fail(400, $"Room {choice.RoomId} is not a '{item.RoomType.Name}' room in this hotel");
+                    return Invalid("CheckIn.InvalidRoom",
+                        $"Room {choice.RoomId} is not a '{item.RoomType.Name}' room in this hotel");
                 if (room.Status != RoomStatus.Clean)
-                    return Fail(409, $"Room {room.RoomNo} is {room.Status} and cannot take a guest now");
+                    return Conflict("Room.NotClean", $"Room {room.RoomNo} is {room.Status} and cannot take a guest now");
                 if (taken.Contains(room.Id) || picked.Contains(room.Id))
-                    return Fail(409, $"Room {room.RoomNo} is already booked for these dates");
+                    return Conflict("Room.AlreadyBooked", $"Room {room.RoomNo} is already booked for these dates");
             }
             else
             {
@@ -107,7 +111,8 @@ public class CheckInService
                     .OrderBy(r => r.RoomNo)
                     .FirstOrDefault();
                 if (room is null)
-                    return Fail(409, $"No clean '{item.RoomType.Name}' room is available. Some rooms may still be waiting to be cleaned");
+                    return Conflict("CheckIn.NoCleanRoom",
+                        $"No clean '{item.RoomType.Name}' room is available. Some rooms may still be waiting to be cleaned");
             }
 
             picked.Add(room.Id);
@@ -119,7 +124,7 @@ public class CheckInService
             d.IdType == idType && d.IdNumber == idNumber && d.IssuingCountry == country);
 
         if (document is not null && document.GuestId != reservation.GuestId)
-            return Fail(409, "This ID is registered to a different guest");
+            return Conflict("IdDocument.BelongsToOtherGuest", "This ID is registered to a different guest");
 
         if (document is null)
         {
@@ -132,7 +137,7 @@ public class CheckInService
             };
             _db.GuestIdDocuments.Add(document);
         }
-        document.ExpiryDate = req.ExpiryDate;
+        document.ExpiryDate = request.ExpiryDate;
         document.VerifiedById = userId;            // the agent who checked the ID at the desk
         document.VerifiedAt = DateTime.UtcNow;
 
@@ -157,14 +162,14 @@ public class CheckInService
             {
                 Stay = stay,
                 PayAtCheckout = true,
-                Status = "Open",
+                Status = FolioStatus.Open,
                 Balance = item.Total       // the amount due so far
             };
             folio.Lines.Add(new FolioLine
             {
                 Type = FolioLineType.RoomCharge,
                 Description = $"Room {room.RoomNo} ({item.RoomType.Name}), {item.Nights} night(s), " +
-                  $"{reservation.CheckInDate:yyyy-MM-dd} to {reservation.CheckOutDate:yyyy-MM-dd}",
+                              $"{reservation.CheckInDate:yyyy-MM-dd} to {reservation.CheckOutDate:yyyy-MM-dd}",
                 Amount = item.Total,
                 PostedAt = now,
                 PostedById = userId
@@ -189,9 +194,15 @@ public class CheckInService
 
         return Result<CheckInResultDto>.Ok(new CheckInResultDto(
             reservation.Id, reservation.ReservationNo, reservation.Status,
-            loaded.Select(StayMapping.ToDto).ToList()));
+            loaded.Select(s => s.ToDto()).ToList()));
     }
 
-    private static Result<CheckInResultDto> Fail(int statusCode, string message) =>
-        Result<CheckInResultDto>.Fail(statusCode, message);
+    private static Result<CheckInResultDto> Invalid(string code, string message) =>
+        Result<CheckInResultDto>.Invalid(code, message);
+
+    private static Result<CheckInResultDto> NotFound(string code, string message) =>
+        Result<CheckInResultDto>.NotFound(code, message);
+
+    private static Result<CheckInResultDto> Conflict(string code, string message) =>
+        Result<CheckInResultDto>.Conflict(code, message);
 }

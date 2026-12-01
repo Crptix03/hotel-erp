@@ -2,9 +2,9 @@
 using HotelErp.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace HotelErp.Api.Services;
+namespace HotelErp.Api.Mappers;
 
-public static class StayMapping
+public static class StayMapper
 {
     // Loads everything a stay needs for display
     public static IQueryable<Stay> WithDetails(this IQueryable<Stay> query) => query
@@ -14,7 +14,8 @@ public static class StayMapping
         .Include(s => s.IdDocument).ThenInclude(d => d.VerifiedBy)
         .Include(s => s.Folio);
 
-    public static StayDto ToDto(Stay s)
+    // The stay must be loaded with WithDetails()
+    public static StayDto ToDto(this Stay s)
     {
         var item = s.ReservationItem;
         var reservation = item.Reservation;
@@ -22,7 +23,8 @@ public static class StayMapping
             s.Id, reservation.Id, reservation.ReservationNo, reservation.GuestId, reservation.Guest.FullName,
             item.RoomId!.Value, item.Room!.RoomNo, item.RoomType.Name,
             reservation.CheckInDate, reservation.CheckOutDate, s.ActualCheckIn, s.ActualCheckOut,
-            s.Status, s.IdDocument.IdType.ToString(), IdMasking.Mask(s.IdDocument.IdNumber), s.IdDocument.VerifiedBy?.Name,
+            s.Status, s.IdDocument.IdType.ToString(), IdMasking.Mask(s.IdDocument.IdNumber),
+            s.IdDocument.VerifiedBy?.Name,
             s.Folio!.Id, s.Folio.Balance, s.Folio.PayAtCheckout);
     }
 }

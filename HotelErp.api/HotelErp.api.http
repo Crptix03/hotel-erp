@@ -1,30 +1,30 @@
 
 @host = http://localhost:5224
 
-### 1. Login (send this first)
-# @name login
+## 1. Login (send this first)
+@name login
 POST {{host}}/api/auth/login
 Content-Type: application/json
 
 { "email": "manager@gezana.local", "password": "Manager@123" }
 
-###
+##
 
 @token = {{login.response.body.$.token}}
 
-### List amenities (note the ids)
+## List amenities (note the ids)
 GET {{host}}/api/amenities
 Authorization: Bearer {{token}}
 
-### List room types
+## List room types
 GET {{host}}/api/room-types
 Authorization: Bearer {{token}}
 
-### Get one room type
+## Get one room type
 GET {{host}}/api/room-types/1
 Authorization: Bearer {{token}}
 
-### Add a room type
+## Add a room type
 POST {{host}}/api/room-types
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -43,7 +43,7 @@ Content-Type: application/json
   "amenityIds": [1, 2, 3]
 }
 
-### Edit a room type (change the 4 to the id you got when adding)
+## Edit a room type (change the 4 to the id you got when adding)
 PUT {{host}}/api/room-types/4
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -62,467 +62,467 @@ Content-Type: application/json
   "amenityIds": [1, 2, 3, 4]
 }
 
-### Delete a room type
+## Delete a room type
 DELETE {{host}}/api/room-types/4
 Authorization: Bearer {{token}}
 
-### ===== AMENITIES =====
+## ===== AMENITIES =====
 
-### Add an amenity (expect 200)
+## Add an amenity (expect 200)
 POST {{host}}/api/amenities
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "name": "Air conditioning", "category": "Room" }
 
-### Add it again (expect 409)
+## Add it again (expect 409)
 POST {{host}}/api/amenities
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "name": "Air conditioning", "category": "Room" }
 
-### Edit it (use the id from the first request)
+## Edit it (use the id from the first request)
 PUT {{host}}/api/amenities/5
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "name": "Air conditioning", "category": "Comfort" }
 
-### Delete it (expect 204)
+## Delete it (expect 204)
 DELETE {{host}}/api/amenities/5
 Authorization: Bearer {{token}}
 
-### ===== PROPERTIES =====
+## ===== PROPERTIES =====
 
-### List properties (expect Gezana Demo Hotel with roomCount 8)
+## List properties (expect Gezana Demo Hotel with roomCount 8)
 GET {{host}}/api/properties
 Authorization: Bearer {{token}}
 
-### Add a property
+## Add a property
 POST {{host}}/api/properties
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "code": "gdh2", "name": "Gezana Lakeside", "address": "Bishoftu, Ethiopia", "isActive": true }
 
-### ===== ROOMS =====
+## ===== ROOMS =====
 
-### List all rooms
+## List all rooms
 GET {{host}}/api/rooms
 Authorization: Bearer {{token}}
 
-### Filter: property 1, status Clean
+## Filter: property 1, status Clean
 GET {{host}}/api/rooms?propertyId=1&status=Clean
 Authorization: Bearer {{token}}
 
-### Filter: Deluxe rooms only (room type 2)
+## Filter: Deluxe rooms only (room type 2)
 GET {{host}}/api/rooms?roomTypeId=2
 Authorization: Bearer {{token}}
 
-### Count of rooms per status
+## Count of rooms per status
 GET {{host}}/api/rooms/summary
 Authorization: Bearer {{token}}
 
-### Add a room
+## Add a room
 POST {{host}}/api/rooms
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "propertyId": 1, "roomTypeId": 2, "roomNo": "204", "floor": 2 }
 
-### Mark a room Dirty (use the id of room 204 from the add above)
+## Mark a room Dirty (use the id of room 204 from the add above)
 PATCH {{host}}/api/rooms/9/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "status": "Dirty" }
 
-### Try to set Occupied by hand (expect 400)
+## Try to set Occupied by hand (expect 400)
 PATCH {{host}}/api/rooms/9/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "status": "Occupied" }
 
-### Delete the new room
+## Delete the new room
 DELETE {{host}}/api/rooms/9
 Authorization: Bearer {{token}}
 
-### Try to delete property 1 (expect 409, it has rooms)
+## Try to delete property 1 (expect 409, it has rooms)
 DELETE {{host}}/api/properties/1
 Authorization: Bearer {{token}}
 
-### ===== RATE PLANS =====
+## ===== RATE PLANS =====
 
-### List plans (expect Room Only with one rule, and Bed & Breakfast)
+## List plans (expect Room Only with one rule, and Bed & Breakfast)
 GET {{host}}/api/rate-plans
 Authorization: Bearer {{token}}
 
-### Add a plan
+## Add a plan
 POST {{host}}/api/rate-plans
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "name": "Half Board", "mealPlan": "HalfBoard", "price": 700, "validFrom": "2026-01-01", "validTo": "2030-12-31" }
 
-### Same name again (expect 409)
+## Same name again (expect 409)
 POST {{host}}/api/rate-plans
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "name": "Half Board", "mealPlan": "HalfBoard", "price": 700, "validFrom": "2026-01-01", "validTo": "2030-12-31" }
 
-### Dates the wrong way round (expect 400)
+## Dates the wrong way round (expect 400)
 POST {{host}}/api/rate-plans
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "name": "Broken", "mealPlan": "None", "price": 0, "validFrom": "2030-12-31", "validTo": "2026-01-01" }
 
-### Edit the plan (use the id from the add; 3 is likely)
+## Edit the plan (use the id from the add; 3 is likely)
 PUT {{host}}/api/rate-plans/3
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "name": "Half Board", "mealPlan": "HalfBoard", "price": 750, "validFrom": "2026-01-01", "validTo": "2030-12-31" }
 
-### ===== RATE RULES =====
+## ===== RATE RULES =====
 
-### Long-stay discount: 7+ nights, 10% off
+## Long-stay discount: 7+ nights, 10% off
 POST {{host}}/api/rate-plans/3/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "ruleType": "LengthOfStay", "minNights": 7, "adjustmentType": "Percent", "adjustmentValue": -10 }
 
-### Weekend increase: 15% more
+## Weekend increase: 15% more
 POST {{host}}/api/rate-plans/3/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "ruleType": "Weekend", "minNights": 1, "adjustmentType": "Percent", "adjustmentValue": 15 }
 
-### Seasonal fixed extra: +200 per night in December
+## Seasonal fixed extra: +200 per night in December
 POST {{host}}/api/rate-plans/3/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "ruleType": "Seasonal", "minNights": 1, "adjustmentType": "Fixed", "adjustmentValue": 200, "validFrom": "2026-12-01", "validTo": "2026-12-31" }
 
-### Percent too big (expect 400)
+## Percent too big (expect 400)
 POST {{host}}/api/rate-plans/3/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "ruleType": "LengthOfStay", "minNights": 7, "adjustmentType": "Percent", "adjustmentValue": -150 }
 
-### Max nights smaller than min nights (expect 400)
+## Max nights smaller than min nights (expect 400)
 POST {{host}}/api/rate-plans/3/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "ruleType": "LengthOfStay", "minNights": 7, "maxNights": 3, "adjustmentType": "Percent", "adjustmentValue": -5 }
 
-### Seasonal rule without dates (expect 400)
+## Seasonal rule without dates (expect 400)
 POST {{host}}/api/rate-plans/3/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "ruleType": "Seasonal", "minNights": 1, "adjustmentType": "Fixed", "adjustmentValue": 100 }
 
-### Unknown rule type (expect 400)
+## Unknown rule type (expect 400)
 POST {{host}}/api/rate-plans/3/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "ruleType": "Banana", "minNights": 1, "adjustmentType": "Percent", "adjustmentValue": 5 }
 
-### Edit a rule (use the id of the long-stay rule you added; 2 is likely): make it 14+ nights, 15% off
+## Edit a rule (use the id of the long-stay rule you added; 2 is likely): make it 14+ nights, 15% off
 PUT {{host}}/api/rate-plans/3/rules/2
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "ruleType": "LengthOfStay", "minNights": 14, "adjustmentType": "Percent", "adjustmentValue": -15 }
 
-### Delete that rule (expect 204)
+## Delete that rule (expect 204)
 DELETE {{host}}/api/rate-plans/3/rules/2
 Authorization: Bearer {{token}}
 
-### Delete the Half Board plan (expect 204, its remaining rules go with it)
+## Delete the Half Board plan (expect 204, its remaining rules go with it)
 DELETE {{host}}/api/rate-plans/3
 Authorization: Bearer {{token}}
 
-### ===== GUESTS =====
+## ===== GUESTS =====
 
-### Add a guest (expect 201)
+## Add a guest (expect 201)
 POST {{host}}/api/guests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "fullName": "Abebe Kebede", "phone": "+251911000111", "email": "abebe@example.com" }
 
-### Same guest again (expect 409)
+## Same guest again (expect 409)
 POST {{host}}/api/guests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "fullName": "abebe kebede", "phone": "+251911000111" }
 
-### Bad email (expect 400)
+## Bad email (expect 400)
 POST {{host}}/api/guests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "fullName": "Test Guest", "phone": "+251911000222", "email": "not-an-email" }
 
-### Empty name (expect 400)
+## Empty name (expect 400)
 POST {{host}}/api/guests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "fullName": "", "phone": "+251911000333" }
 
-### Add a second guest, with no email
+## Add a second guest, with no email
 POST {{host}}/api/guests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "fullName": "Tigist Haile", "phone": "+251922000444" }
 
-### Search by name (expect Abebe only)
+## Search by name (expect Abebe only)
 GET {{host}}/api/guests?q=abebe
 Authorization: Bearer {{token}}
 
-### Search by phone
+## Search by phone
 GET {{host}}/api/guests?q=922
 Authorization: Bearer {{token}}
 
-### List all, 1 per page (expect items: 1, total: 2)
+## List all, 1 per page (expect items: 1, total: 2)
 GET {{host}}/api/guests?page=1&pageSize=1
 Authorization: Bearer {{token}}
 
-### Get one guest (use the id from your add; 1 is likely)
+## Get one guest (use the id from your add; 1 is likely)
 GET {{host}}/api/guests/1
 Authorization: Bearer {{token}}
 
-### Edit the guest
+## Edit the guest
 PUT {{host}}/api/guests/1
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "fullName": "Abebe Kebede", "phone": "+251911000111", "email": "abebe.kebede@example.com" }
 
-### ===== ID DOCUMENTS =====
+## ===== ID DOCUMENTS =====
 
-### Add a national ID (response shows a masked number)
+## Add a national ID (response shows a masked number)
 POST {{host}}/api/guests/1/id-documents
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "idType": "NationalId", "idNumber": "ET1234567890", "issuingCountry": "Ethiopia", "expiryDate": "2032-05-01" }
 
-### Same ID again (expect 409)
+## Same ID again (expect 409)
 POST {{host}}/api/guests/2/id-documents
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "idType": "NationalId", "idNumber": "ET1234567890", "issuingCountry": "Ethiopia" }
 
-### Unknown ID type (expect 400)
+## Unknown ID type (expect 400)
 POST {{host}}/api/guests/1/id-documents
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "idType": "Library card", "idNumber": "L-001", "issuingCountry": "Ethiopia" }
 
-### Add an expired passport (saved, but isExpired is true)
+## Add an expired passport (saved, but isExpired is true)
 POST {{host}}/api/guests/1/id-documents
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "idType": "Passport", "idNumber": "EP1234567", "issuingCountry": "Ethiopia", "expiryDate": "2020-01-01" }
 
-### Verify the national ID (use its id; 1 is likely): expect isVerified true, verifiedByName "Hotel Manager"
+## Verify the national ID (use its id; 1 is likely): expect isVerified true, verifiedByName "Hotel Manager"
 POST {{host}}/api/guests/1/id-documents/1/verify
 Authorization: Bearer {{token}}
 
-### Verify the expired passport (expect 400)
+## Verify the expired passport (expect 400)
 POST {{host}}/api/guests/1/id-documents/2/verify
 Authorization: Bearer {{token}}
 
-### Change the ID number: verification should be cancelled (isVerified false)
+## Change the ID number: verification should be cancelled (isVerified false)
 PUT {{host}}/api/guests/1/id-documents/1
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "idType": "NationalId", "idNumber": "ET1234567891", "issuingCountry": "Ethiopia", "expiryDate": "2032-05-01" }
 
-### The guest detail shows both documents with masked numbers
+## The guest detail shows both documents with masked numbers
 GET {{host}}/api/guests/1
 Authorization: Bearer {{token}}
 
-### Delete the passport (expect 204)
+## Delete the passport (expect 204)
 DELETE {{host}}/api/guests/1/id-documents/2
 Authorization: Bearer {{token}}
 
-### Delete the second guest (expect 204)
+## Delete the second guest (expect 204)
 DELETE {{host}}/api/guests/2
 Authorization: Bearer {{token}}
 
-### ===== RATE QUOTES =====
+## ===== RATE QUOTES =====
 
-### Standard + Room Only, 3 weekday nights (expect 1500 per night, total 4500)
+## Standard + Room Only, 3 weekday nights (expect 1500 per night, total 4500)
 GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2026-12-01&checkOut=2026-12-04
 Authorization: Bearer {{token}}
 
-### Standard + Bed & Breakfast, 3 nights (expect 1800 per night, total 5400)
+## Standard + Bed & Breakfast, 3 nights (expect 1800 per night, total 5400)
 GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=2&checkIn=2026-12-01&checkOut=2026-12-04
 Authorization: Bearer {{token}}
 
-### Deluxe + Room Only, 6 nights (no long-stay discount: expect 2500 per night, total 15000)
+## Deluxe + Room Only, 6 nights (no long-stay discount: expect 2500 per night, total 15000)
 GET {{host}}/api/rates/quote?roomTypeId=2&ratePlanId=1&checkIn=2026-12-01&checkOut=2026-12-07
 Authorization: Bearer {{token}}
 
-### Deluxe + Room Only, 7 nights (10% off: expect 2250 per night, total 15750)
+## Deluxe + Room Only, 7 nights (10% off: expect 2250 per night, total 15750)
 GET {{host}}/api/rates/quote?roomTypeId=2&ratePlanId=1&checkIn=2026-12-01&checkOut=2026-12-08
 Authorization: Bearer {{token}}
 
-### Suite + Bed & Breakfast, 7 nights (that plan has no rules: 5300 per night, total 37100)
+## Suite + Bed & Breakfast, 7 nights (that plan has no rules: 5300 per night, total 37100)
 GET {{host}}/api/rates/quote?roomTypeId=3&ratePlanId=2&checkIn=2026-12-01&checkOut=2026-12-08
 Authorization: Bearer {{token}}
 
-### Check-out before check-in (expect 400)
+## Check-out before check-in (expect 400)
 GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2026-12-05&checkOut=2026-12-01
 Authorization: Bearer {{token}}
 
-### Same day (expect 400)
+## Same day (expect 400)
 GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2026-12-05&checkOut=2026-12-05
 Authorization: Bearer {{token}}
 
-### Missing dates (expect 400)
+## Missing dates (expect 400)
 GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1
 Authorization: Bearer {{token}}
 
-### Unknown room type (expect 404)
+## Unknown room type (expect 404)
 GET {{host}}/api/rates/quote?roomTypeId=99&ratePlanId=1&checkIn=2026-12-01&checkOut=2026-12-04
 Authorization: Bearer {{token}}
 
-### Outside the plan's valid dates (expect 400)
+## Outside the plan's valid dates (expect 400)
 GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2031-01-01&checkOut=2031-01-04
 Authorization: Bearer {{token}}
 
-### Longer than 365 nights (expect 400)
+## Longer than 365 nights (expect 400)
 GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2026-12-01&checkOut=2028-01-01
 Authorization: Bearer {{token}}
 
-### ===== STACKING RULES (adds two temporary rules to Room Only) =====
+## ===== STACKING RULES (adds two temporary rules to Room Only) =====
 
-### Add a weekend rule: +15%
-# @name addWeekend
+## Add a weekend rule: +15%
+@name addWeekend
 POST {{host}}/api/rate-plans/1/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "ruleType": "Weekend", "minNights": 1, "adjustmentType": "Percent", "adjustmentValue": 15 }
 
-### Add a seasonal rule: +200 per night in December 2026
-# @name addSeasonal
+## Add a seasonal rule: +200 per night in December 2026
+@name addSeasonal
 POST {{host}}/api/rate-plans/1/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "ruleType": "Seasonal", "minNights": 1, "adjustmentType": "Fixed", "adjustmentValue": 200, "validFrom": "2026-12-01", "validTo": "2026-12-31" }
 
-### Standard + Room Only, 7 nights, 1 to 8 December: expect total 11255, average 1607.86
-### (weekday nights 1550, Friday and Saturday nights 1752.50; look at appliedRules in each night)
+## Standard + Room Only, 7 nights, 1 to 8 December: expect total 11255, average 1607.86
+## (weekday nights 1550, Friday and Saturday nights 1752.50; look at appliedRules in each night)
 GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2026-12-01&checkOut=2026-12-08
 Authorization: Bearer {{token}}
 
-### Same plan, 6 nights, 1 to 7 December: expect total 10650, average 1775 (no long-stay discount)
+## Same plan, 6 nights, 1 to 7 December: expect total 10650, average 1775 (no long-stay discount)
 GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2026-12-01&checkOut=2026-12-07
 Authorization: Bearer {{token}}
 
-### Clean up: delete the two test rules (expect 204 each)
+## Clean up: delete the two test rules (expect 204 each)
 DELETE {{host}}/api/rate-plans/1/rules/{{addWeekend.response.body.$.id}}
 Authorization: Bearer {{token}}
 
-###
+##
 DELETE {{host}}/api/rate-plans/1/rules/{{addSeasonal.response.body.$.id}}
 Authorization: Bearer {{token}}
 
-### ===== AVAILABILITY =====
+## ===== AVAILABILITY =====
 
-### No bookings in these dates (expect Standard: total 4, reserved 0, available 4)
+## No bookings in these dates (expect Standard: total 4, reserved 0, available 4)
 GET {{host}}/api/availability?propertyId=1&checkIn=2026-12-01&checkOut=2026-12-04
 Authorization: Bearer {{token}}
 
-### 10 to 11 Dec: only TEST-001 overlaps (Standard: reserved 2, available 2)
+## 10 to 11 Dec: only TEST-001 overlaps (Standard: reserved 2, available 2)
 GET {{host}}/api/availability?propertyId=1&checkIn=2026-12-10&checkOut=2026-12-11
 Authorization: Bearer {{token}}
 
-### 12 to 13 Dec: TEST-001 and TEST-002 overlap (Standard: reserved 3, available 1)
+## 12 to 13 Dec: TEST-001 and TEST-002 overlap (Standard: reserved 3, available 1)
 GET {{host}}/api/availability?propertyId=1&checkIn=2026-12-12&checkOut=2026-12-13
 Authorization: Bearer {{token}}
 
-### 13 to 14 Dec: TEST-001 checks out on the 13th, so only TEST-002 overlaps (reserved 1, available 3)
+## 13 to 14 Dec: TEST-001 checks out on the 13th, so only TEST-002 overlaps (reserved 1, available 3)
 GET {{host}}/api/availability?propertyId=1&checkIn=2026-12-13&checkOut=2026-12-14
 Authorization: Bearer {{token}}
 
-### 9 to 10 Dec: back to back with TEST-001, so no overlap (reserved 0, available 4)
+## 9 to 10 Dec: back to back with TEST-001, so no overlap (reserved 0, available 4)
 GET {{host}}/api/availability?propertyId=1&checkIn=2026-12-09&checkOut=2026-12-10
 Authorization: Bearer {{token}}
 
-### With prices, Room Only, 7 nights 1 to 8 Dec (expect Standard total 9450, Deluxe 15750, Suite 31500)
+## With prices, Room Only, 7 nights 1 to 8 Dec (expect Standard total 9450, Deluxe 15750, Suite 31500)
 GET {{host}}/api/availability?propertyId=1&checkIn=2026-12-01&checkOut=2026-12-08&ratePlanId=1
 Authorization: Bearer {{token}}
 
-### 3 adults: only the Suite fits (maxAdults 4)
+## 3 adults: only the Suite fits (maxAdults 4)
 GET {{host}}/api/availability?propertyId=1&checkIn=2026-12-01&checkOut=2026-12-04&adults=3
 Authorization: Bearer {{token}}
 
-### 3 children: nothing fits (expect an empty roomTypes list)
+## 3 children: nothing fits (expect an empty roomTypes list)
 GET {{host}}/api/availability?propertyId=1&checkIn=2026-12-01&checkOut=2026-12-04&children=3
 Authorization: Bearer {{token}}
 
-### Zero adults (expect 400)
+## Zero adults (expect 400)
 GET {{host}}/api/availability?propertyId=1&checkIn=2026-12-01&checkOut=2026-12-04&adults=0
 Authorization: Bearer {{token}}
 
-### Wrong dates (expect 400)
+## Wrong dates (expect 400)
 GET {{host}}/api/availability?propertyId=1&checkIn=2026-12-05&checkOut=2026-12-01
 Authorization: Bearer {{token}}
 
-### Missing dates (expect 400)
+## Missing dates (expect 400)
 GET {{host}}/api/availability?propertyId=1
 Authorization: Bearer {{token}}
 
-### Unknown property (expect 404 with a message)
+## Unknown property (expect 404 with a message)
 GET {{host}}/api/availability?propertyId=99&checkIn=2026-12-01&checkOut=2026-12-04
 Authorization: Bearer {{token}}
 
-### Unknown rate plan (expect 404 with a message)
+## Unknown rate plan (expect 404 with a message)
 GET {{host}}/api/availability?propertyId=1&checkIn=2026-12-01&checkOut=2026-12-04&ratePlanId=99
 Authorization: Bearer {{token}}
 
-### ----- Free rooms -----
+## ----- Free rooms -----
 
-### Standard rooms free 1 to 4 Dec (expect 101, 102, 103, 104)
+## Standard rooms free 1 to 4 Dec (expect 101, 102, 103, 104)
 GET {{host}}/api/availability/rooms?propertyId=1&roomTypeId=1&checkIn=2026-12-01&checkOut=2026-12-04
 Authorization: Bearer {{token}}
 
-### Standard rooms free 12 to 13 Dec (expect 102, 103, 104: room 101 is taken by TEST-002)
+## Standard rooms free 12 to 13 Dec (expect 102, 103, 104: room 101 is taken by TEST-002)
 GET {{host}}/api/availability/rooms?propertyId=1&roomTypeId=1&checkIn=2026-12-12&checkOut=2026-12-13
 Authorization: Bearer {{token}}
 
-### Unknown room type (expect 404)
+## Unknown room type (expect 404)
 GET {{host}}/api/availability/rooms?propertyId=1&roomTypeId=99&checkIn=2026-12-12&checkOut=2026-12-13
 Authorization: Bearer {{token}}
 
-### ===== RESERVATIONS =====
+## ===== RESERVATIONS =====
 
-### 1. Phone booking: 2 Standard (Room Only) + 1 Deluxe (Bed & Breakfast), 10 to 13 Mar 2027
-# @name createRes
+## 1. Phone booking: 2 Standard (Room Only) + 1 Deluxe (Bed & Breakfast), 10 to 13 Mar 2027
+@name createRes
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -536,15 +536,15 @@ Content-Type: application/json
   ]
 }
 
-### 2. Read it back (expect 3 items, totalAmount 17400, status Confirmed, number like RES-2026-000001)
+## 2. Read it back (expect 3 items, totalAmount 17400, status Confirmed, number like RES-2026-000001)
 GET {{host}}/api/reservations/{{createRes.response.body.$.id}}
 Authorization: Bearer {{token}}
 
-### 3. Availability for 10 to 11 Mar (expect Standard reserved 2 / available 2, Deluxe reserved 1 / available 2)
+## 3. Availability for 10 to 11 Mar (expect Standard reserved 2 / available 2, Deluxe reserved 1 / available 2)
 GET {{host}}/api/availability?propertyId=1&checkIn=2027-03-10&checkOut=2027-03-11
 Authorization: Bearer {{token}}
 
-### 4. Book the last 2 Standard rooms for the same dates (expect 201)
+## 4. Book the last 2 Standard rooms for the same dates (expect 201)
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -555,7 +555,7 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 1, "ratePlanId": 1, "quantity": 2 } ]
 }
 
-### 5. One more Standard room (expect 409: Only 0 'Standard' room(s) available...)
+## 5. One more Standard room (expect 409: Only 0 'Standard' room(s) available...)
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -566,7 +566,7 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 1, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### 6. Back to back: a Standard room from 13 Mar (the others leave that morning). Expect 201
+## 6. Back to back: a Standard room from 13 Mar (the others leave that morning). Expect 201
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -577,8 +577,8 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 1, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### 7. The only Suite, 10 to 13 Mar (expect 201, total 15000)
-# @name suite1
+## 7. The only Suite, 10 to 13 Mar (expect 201, total 15000)
+@name suite1
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -589,7 +589,7 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 3, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### 8. The Suite again (expect 409)
+## 8. The Suite again (expect 409)
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -600,15 +600,15 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 3, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### 9. Cancel the first Suite booking (expect 200, status Cancelled)
+## 9. Cancel the first Suite booking (expect 200, status Cancelled)
 POST {{host}}/api/reservations/{{suite1.response.body.$.id}}/cancel
 Authorization: Bearer {{token}}
 
-### 10. Cancel it again (expect 409: A Cancelled reservation cannot be cancelled)
+## 10. Cancel it again (expect 409: A Cancelled reservation cannot be cancelled)
 POST {{host}}/api/reservations/{{suite1.response.body.$.id}}/cancel
 Authorization: Bearer {{token}}
 
-### 11. The Suite is free again, so the same booking as test 8 now works (expect 201)
+## 11. The Suite is free again, so the same booking as test 8 now works (expect 201)
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -619,7 +619,7 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 3, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### 12. A 7-night Suite stay gets the long-stay discount (expect nightlyRate 4500, total 31500)
+## 12. A 7-night Suite stay gets the long-stay discount (expect nightlyRate 4500, total 31500)
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -630,7 +630,7 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 3, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### 13. Walk-in today: REPLACE both dates (today and tomorrow). Expect 201 with source WalkIn
+## 13. Walk-in today: REPLACE both dates (today and tomorrow). Expect 201 with source WalkIn
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -641,9 +641,9 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 1, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### ----- Things that must be refused -----
+## ----- Things that must be refused -----
 
-### Walk-in with a future date (expect 400)
+## Walk-in with a future date (expect 400)
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -654,7 +654,7 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 1, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### Check-in in the past (expect 400)
+## Check-in in the past (expect 400)
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -665,7 +665,7 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 1, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### Unknown source (expect 400)
+## Unknown source (expect 400)
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -676,7 +676,7 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 1, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### No items (expect 400)
+## No items (expect 400)
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -687,7 +687,7 @@ Content-Type: application/json
   "items": []
 }
 
-### Quantity 0 (expect 400)
+## Quantity 0 (expect 400)
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -698,7 +698,7 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 1, "ratePlanId": 1, "quantity": 0 } ]
 }
 
-### Check-out before check-in (expect 400)
+## Check-out before check-in (expect 400)
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -709,7 +709,7 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 1, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### Rate plan not valid for these dates (expect 400)
+## Rate plan not valid for these dates (expect 400)
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -720,7 +720,7 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 1, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### Unknown guest (expect 404)
+## Unknown guest (expect 404)
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -731,7 +731,7 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 1, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### Unknown room type (expect 400)
+## Unknown room type (expect 400)
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -742,43 +742,43 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 99, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### ----- Searching -----
+## ----- Searching -----
 
-### Everything for the hotel
+## Everything for the hotel
 GET {{host}}/api/reservations?propertyId=1
 Authorization: Bearer {{token}}
 
-### Only cancelled (expect 1)
+## Only cancelled (expect 1)
 GET {{host}}/api/reservations?status=cancelled
 Authorization: Bearer {{token}}
 
-### Unknown status (expect 400)
+## Unknown status (expect 400)
 GET {{host}}/api/reservations?status=banana
 Authorization: Bearer {{token}}
 
-### Search by number or guest name
+## Search by number or guest name
 GET {{host}}/api/reservations?q=RES-2026
 Authorization: Bearer {{token}}
 
-### Arriving in March 2027
+## Arriving in March 2027
 GET {{host}}/api/reservations?arrivingFrom=2027-03-01&arrivingTo=2027-03-31
 Authorization: Bearer {{token}}
 
-### Paging: 2 per page
+## Paging: 2 per page
 GET {{host}}/api/reservations?page=1&pageSize=2
 Authorization: Bearer {{token}}
 
-### Not logged in (expect 401): note there is no Authorization line
+## Not logged in (expect 401): note there is no Authorization line
 GET {{host}}/api/reservations
 
-### ===== CHECK-IN =====
-# Set these three dates: today, tomorrow, the day after tomorrow
+## ===== CHECK-IN =====
+Set these three dates: today, tomorrow, the day after tomorrow
 @today = 2026-11-27
 @tomorrow = 2026-11-28
 @dayAfter = 2026-11-29
 
-### 1. Book 2 Standard rooms arriving today, 2 nights (expect 201, total 6000)
-# @name bookA
+## 1. Book 2 Standard rooms arriving today, 2 nights (expect 201, total 6000)
+@name bookA
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -789,49 +789,49 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 1, "ratePlanId": 1, "quantity": 2 } ]
 }
 
-### 2. Check them in (expect 200: 2 stays in rooms 101 and 102, each folio balance 3000)
-# @name checkinA
+## 2. Check them in (expect 200: 2 stays in rooms 101 and 102, each folio balance 3000)
+@name checkinA
 POST {{host}}/api/reservations/{{bookA.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "idType": "NationalId", "idNumber": "ET9988776655", "issuingCountry": "Ethiopia", "expiryDate": "2032-05-01" }
 
-### 3. Rooms by status (expect Clean 6, Occupied 2)
+## 3. Rooms by status (expect Clean 6, Occupied 2)
 GET {{host}}/api/rooms/summary
 Authorization: Bearer {{token}}
 
-### 4. The occupied rooms (expect 101 and 102)
+## 4. The occupied rooms (expect 101 and 102)
 GET {{host}}/api/rooms?status=Occupied
 Authorization: Bearer {{token}}
 
-### 5. Who is in the hotel? (expect 2 stays, balance 3000 each)
+## 5. Who is in the hotel? (expect 2 stays, balance 3000 each)
 GET {{host}}/api/stays?propertyId=1&status=CheckedIn
 Authorization: Bearer {{token}}
 
-### 6. One stay in detail (expect idNumberMasked ********6655, idVerifiedBy Hotel Manager, payAtCheckout true)
+## 6. One stay in detail (expect idNumberMasked ********6655, idVerifiedBy Hotel Manager, payAtCheckout true)
 GET {{host}}/api/stays/{{checkinA.response.body.$.stays[0].id}}
 Authorization: Bearer {{token}}
 
-### 7. The reservation now says CheckedIn and shows its room numbers
+## 7. The reservation now says CheckedIn and shows its room numbers
 GET {{host}}/api/reservations/{{bookA.response.body.$.id}}
 Authorization: Bearer {{token}}
 
-### 8. Check in the same reservation again (expect 409: A CheckedIn reservation cannot be checked in)
+## 8. Check in the same reservation again (expect 409: A CheckedIn reservation cannot be checked in)
 POST {{host}}/api/reservations/{{bookA.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "idType": "NationalId", "idNumber": "ET9988776655", "issuingCountry": "Ethiopia" }
 
-### 9. Availability today to tomorrow (expect Standard: total 4, reserved 2, available 2)
+## 9. Availability today to tomorrow (expect Standard: total 4, reserved 2, available 2)
 GET {{host}}/api/availability?propertyId=1&checkIn={{today}}&checkOut={{tomorrow}}
 Authorization: Bearer {{token}}
 
-### ----- A walk-in guest -----
+## ----- A walk-in guest -----
 
-### 10. Walk-in booking for tonight (expect 201, source WalkIn)
-# @name walkin
+## 10. Walk-in booking for tonight (expect 201, source WalkIn)
+@name walkin
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -842,17 +842,17 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 1, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### 11. Check in with a passport (expect 200, room 103, balance 1500)
+## 11. Check in with a passport (expect 200, room 103, balance 1500)
 POST {{host}}/api/reservations/{{walkin.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "idType": "Passport", "idNumber": "EP7654321", "issuingCountry": "Ethiopia", "expiryDate": "2031-08-01" }
 
-### ----- Choosing a specific room -----
+## ----- Choosing a specific room -----
 
-### 12. Book a Deluxe room for tonight (expect 201, total 2500)
-# @name bookB
+## 12. Book a Deluxe room for tonight (expect 201, total 2500)
+@name bookB
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -863,7 +863,7 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 2, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### 13. Check in and choose room 203 (id 7) instead of the automatic 201 (expect 200, roomNo 203)
+## 13. Check in and choose room 203 (id 7) instead of the automatic 201 (expect 200, roomNo 203)
 POST {{host}}/api/reservations/{{bookB.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -873,18 +873,18 @@ Content-Type: application/json
   "rooms": [ { "itemId": {{bookB.response.body.$.items[0].id}}, "roomId": 7 } ]
 }
 
-### ----- Things that must be refused (a second guest) -----
+## ----- Things that must be refused (a second guest) -----
 
-### 14. Add a second guest (if this returns 409 the guest exists; find his id with GET /api/guests)
-# @name guest2
+## 14. Add a second guest (if this returns 409 the guest exists; find his id with GET /api/guests)
+@name guest2
 POST {{host}}/api/guests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "fullName": "Tigist Haile", "phone": "+251922000444" }
 
-### 15. Book a Standard room for the second guest (expect 201)
-# @name bookC
+## 15. Book a Standard room for the second guest (expect 201)
+@name bookC
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -895,28 +895,28 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 1, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### 16. Unknown ID type (expect 400)
+## 16. Unknown ID type (expect 400)
 POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "idType": "Library card", "idNumber": "L-001", "issuingCountry": "Ethiopia" }
 
-### 17. Expired ID (expect 400: This ID has expired...)
+## 17. Expired ID (expect 400: This ID has expired...)
 POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "idType": "NationalId", "idNumber": "ET1122334455", "issuingCountry": "Ethiopia", "expiryDate": "2020-01-01" }
 
-### 18. An ID that belongs to the first guest (expect 409: registered to a different guest)
+## 18. An ID that belongs to the first guest (expect 409: registered to a different guest)
 POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "idType": "NationalId", "idNumber": "ET9988776655", "issuingCountry": "Ethiopia", "expiryDate": "2032-05-01" }
 
-### 19. Choose an occupied room (room 101, id 1) (expect 409: Room 101 is Occupied...)
+## 19. Choose an occupied room (room 101, id 1) (expect 409: Room 101 is Occupied...)
 POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -926,7 +926,7 @@ Content-Type: application/json
   "rooms": [ { "itemId": {{bookC.response.body.$.items[0].id}}, "roomId": 1 } ]
 }
 
-### 20. Choose the Suite room (id 8) for a Standard booking (expect 400: not a 'Standard' room)
+## 20. Choose the Suite room (id 8) for a Standard booking (expect 400: not a 'Standard' room)
 POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -936,40 +936,40 @@ Content-Type: application/json
   "rooms": [ { "itemId": {{bookC.response.body.$.items[0].id}}, "roomId": 8 } ]
 }
 
-### ----- No clean room (the error branch of your sequence diagram) -----
+## ----- No clean room (the error branch of your sequence diagram) -----
 
-### 21. Mark room 104 (id 4), the last free Standard room, as Dirty (expect 200)
+## 21. Mark room 104 (id 4), the last free Standard room, as Dirty (expect 200)
 PATCH {{host}}/api/rooms/4/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "status": "Dirty" }
 
-### 22. Check in now (expect 409: No clean 'Standard' room is available...)
+## 22. Check in now (expect 409: No clean 'Standard' room is available...)
 POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "idType": "NationalId", "idNumber": "ET1122334455", "issuingCountry": "Ethiopia", "expiryDate": "2033-01-01" }
 
-### 23. Housekeeping finishes: mark room 104 Clean (expect 200)
+## 23. Housekeeping finishes: mark room 104 Clean (expect 200)
 PATCH {{host}}/api/rooms/4/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "status": "Clean" }
 
-### 24. Check in again (expect 200, roomNo 104, balance 1500)
+## 24. Check in again (expect 200, roomNo 104, balance 1500)
 POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "idType": "NationalId", "idNumber": "ET1122334455", "issuingCountry": "Ethiopia", "expiryDate": "2033-01-01" }
 
-### ----- Dates and statuses -----
+## ----- Dates and statuses -----
 
-### 25. A booking for next year (expect 201)
-# @name future
+## 25. A booking for next year (expect 201)
+@name future
 POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -980,211 +980,211 @@ Content-Type: application/json
   "items": [ { "roomTypeId": 3, "ratePlanId": 1, "quantity": 1 } ]
 }
 
-### 26. Check in too early (expect 409: ...Check-in is not possible before that date)
+## 26. Check in too early (expect 409: ...Check-in is not possible before that date)
 POST {{host}}/api/reservations/{{future.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "idType": "NationalId", "idNumber": "ET9988776655", "issuingCountry": "Ethiopia", "expiryDate": "2032-05-01" }
 
-### 27. Cancel it, then try to check in (expect 200, then 409)
+## 27. Cancel it, then try to check in (expect 200, then 409)
 POST {{host}}/api/reservations/{{future.response.body.$.id}}/cancel
 Authorization: Bearer {{token}}
 
-###
+##
 POST {{host}}/api/reservations/{{future.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "idType": "NationalId", "idNumber": "ET9988776655", "issuingCountry": "Ethiopia", "expiryDate": "2032-05-01" }
 
-### 28. Unknown reservation (expect 404)
+## 28. Unknown reservation (expect 404)
 POST {{host}}/api/reservations/9999/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "idType": "NationalId", "idNumber": "ET9988776655", "issuingCountry": "Ethiopia" }
 
-### 29. Final picture: everyone in the hotel (expect 5 stays: rooms 101, 102, 103, 104, 203)
+## 29. Final picture: everyone in the hotel (expect 5 stays: rooms 101, 102, 103, 104, 203)
 GET {{host}}/api/stays?propertyId=1&status=CheckedIn
 Authorization: Bearer {{token}}
 
-### 30. Rooms by status (expect Occupied 5, Clean 3)
+## 30. Rooms by status (expect Occupied 5, Clean 3)
 GET {{host}}/api/rooms/summary
 Authorization: Bearer {{token}}
 
-### ===== FOLIOS AND BILLING =====
+## ===== FOLIOS AND BILLING =====
 
-### Front desk login (send this first, it is used by two tests below)
-# @name login2
+## Front desk login (send this first, it is used by two tests below)
+@name login2
 POST {{host}}/api/auth/login
 Content-Type: application/json
 
 { "email": "frontdesk@gezana.local", "password": "Front@123" }
 
-###
+##
 @token2 = {{login2.response.body.$.token}}
 
-### 1. Find the stay in room 101
-# @name find101
+## 1. Find the stay in room 101
+@name find101
 GET {{host}}/api/stays?propertyId=1&status=CheckedIn&q=101
 Authorization: Bearer {{token}}
 
-### 2. Its folio (expect status Open, ONE RoomCharge line of 3000, totalCharges 3000, totalPayments 0, balance 3000, isPaidInFull false)
-# @name folio101
+## 2. Its folio (expect status Open, ONE RoomCharge line of 3000, totalCharges 3000, totalPayments 0, balance 3000, isPaidInFull false)
+@name folio101
 GET {{host}}/api/stays/{{find101.response.body.$.items[0].id}}/folio
 Authorization: Bearer {{token}}
 
-### 3. Laundry 250 (expect balance 3250, a ServiceCharge line posted by Hotel Manager)
+## 3. Laundry 250 (expect balance 3250, a ServiceCharge line posted by Hotel Manager)
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/charges
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "description": "Laundry service", "amount": 250 }
 
-### 4. VAT on the laundry, type Tax (expect balance 3287.5)
+## 4. VAT on the laundry, type Tax (expect balance 3287.5)
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/charges
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "description": "VAT on laundry", "amount": 37.50, "type": "Tax" }
 
-### 5. A deposit of 1000 in cash (expect balance 2287.5, totalPayments 1000, line type Payment, paymentMethod Cash)
+## 5. A deposit of 1000 in cash (expect balance 2287.5, totalPayments 1000, line type Payment, paymentMethod Cash)
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/payments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "amount": 1000, "method": "Cash", "note": "Deposit at the front desk" }
 
-### 6. More than the amount due (expect 409: ...more than the amount due (2287.50))
+## 6. More than the amount due (expect 409: ...more than the amount due (2287.50))
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/payments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "amount": 3000, "method": "Cash" }
 
-### ----- Things that must be refused (400 each) -----
+## ----- Things that must be refused (400 each) -----
 
-### Payment of zero
+## Payment of zero
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/payments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "amount": 0, "method": "Cash" }
 
-### Negative payment
+## Negative payment
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/payments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "amount": -50, "method": "Cash" }
 
-### Unknown payment method
+## Unknown payment method
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/payments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "amount": 50, "method": "Seashells" }
 
-### Three decimal places
+## Three decimal places
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/payments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "amount": 10.123, "method": "Cash" }
 
-### Charge with no description
+## Charge with no description
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/charges
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "description": "", "amount": 100 }
 
-### Charge of zero
+## Charge of zero
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/charges
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "description": "Minibar", "amount": 0 }
 
-### Charge with type Payment (not allowed on this endpoint)
+## Charge with type Payment (not allowed on this endpoint)
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/charges
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "description": "Sneaky", "amount": 100, "type": "Payment" }
 
-### ----- Adjustments (managers only) -----
+## ----- Adjustments (managers only) -----
 
-### Front desk tries an adjustment (expect 403)
+## Front desk tries an adjustment (expect 403)
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/adjustments
 Authorization: Bearer {{token2}}
 Content-Type: application/json
 
 { "reason": "Friendly discount", "amount": -100 }
 
-### 7. Manager gives a discount of 287.50 (expect balance 2000, an Adjustment line of -287.5)
+## 7. Manager gives a discount of 287.50 (expect balance 2000, an Adjustment line of -287.5)
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/adjustments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "reason": "Goodwill discount for late check-in", "amount": -287.50 }
 
-### Adjustment that would make the balance negative (expect 409)
+## Adjustment that would make the balance negative (expect 409)
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/adjustments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "reason": "Too generous", "amount": -5000 }
 
-### Adjustment of zero (expect 400)
+## Adjustment of zero (expect 400)
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/adjustments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "reason": "Nothing", "amount": 0 }
 
-### Adjustment with no reason (expect 400)
+## Adjustment with no reason (expect 400)
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/adjustments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "reason": "", "amount": -10 }
 
-### ----- Paying the rest -----
+## ----- Paying the rest -----
 
-### 8. Front desk takes the rest, 2000 by mobile money (expect balance 0, isPaidInFull true, status still Open)
+## 8. Front desk takes the rest, 2000 by mobile money (expect balance 0, isPaidInFull true, status still Open)
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/payments
 Authorization: Bearer {{token2}}
 Content-Type: application/json
 
 { "amount": 2000, "method": "MobileMoney" }
 
-### Paying again (expect 409: ...more than the amount due (0.00))
+## Paying again (expect 409: ...more than the amount due (0.00))
 POST {{host}}/api/folios/{{folio101.response.body.$.id}}/payments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "amount": 1, "method": "Cash" }
 
-### 9. The full bill: 6 lines in order RoomCharge, ServiceCharge, Tax, Payment, Adjustment, Payment
+## 9. The full bill: 6 lines in order RoomCharge, ServiceCharge, Tax, Payment, Adjustment, Payment
 GET {{host}}/api/folios/{{folio101.response.body.$.id}}
 Authorization: Bearer {{token}}
 
-### 10. Everyone in the hotel (room 101 balance 0, room 102 still 3000)
+## 10. Everyone in the hotel (room 101 balance 0, room 102 still 3000)
 GET {{host}}/api/stays?propertyId=1&status=CheckedIn
 Authorization: Bearer {{token}}
 
-### Unknown folio, read (expect 404)
+## Unknown folio, read (expect 404)
 GET {{host}}/api/folios/9999
 Authorization: Bearer {{token}}
 
-### Unknown folio, payment (expect 404)
+## Unknown folio, payment (expect 404)
 POST {{host}}/api/folios/9999/payments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "amount": 10, "method": "Cash" }
 
-### No token (expect 401): note there is no Authorization line
+## No token (expect 401): note there is no Authorization line
 GET {{host}}/api/folios/1

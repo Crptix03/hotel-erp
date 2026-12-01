@@ -1,13 +1,17 @@
 ﻿using System.Globalization;
 using HotelErp.Api.Data;
 using HotelErp.Api.DTOs;
+using HotelErp.Api.Mappers;
 using HotelErp.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace HotelErp.Api.Services;
 
-public class FolioService
+public class FolioService : IFolioService
 {
+    private static readonly Error TooManyDecimals =
+        new("Folio.TooManyDecimals", "Amounts can have at most 2 decimal places", 400);
+
     private readonly AppDbContext _db;
 
     public FolioService(AppDbContext db) => _db = db;
@@ -21,35 +25,38 @@ public class FolioService
         return charges - payments;
     }
 
-    public async Task<FolioDto?> GetAsync(int folioId)
+    public async Task<Result<FolioDto>> GetAsync(int folioId)
     {
         var folio = await _db.Folios.AsNoTracking().WithDetails().FirstOrDefaultAsync(f => f.Id == folioId);
-        return folio is null ? null : FolioMapping.ToDto(folio);
+        if (folio is null)
+            return Result<FolioDto>.NotFound("Folio.NotFound", "Folio not found");
+        return Result<FolioDto>.Ok(folio.ToDto());
     }
 
-    public async Task<FolioDto?> GetByStayAsync(int stayId)
+    public async Task<Result<FolioDto>> GetByStayAsync(int stayId)
     {
         var folio = await _db.Folios.AsNoTracking().WithDetails().FirstOrDefaultAsync(f => f.StayId == stayId);
-        return folio is null ? null : FolioMapping.ToDto(folio);
+        if (folio is null)
+            return Result<FolioDto>.NotFound("Folio.NotFound", "Folio not found for this stay");
+        return Result<FolioDto>.Ok(folio.ToDto());
     }
 
     // ===== Service charge or tax =====
-    public Task<Result<FolioDto>> AddChargeAsync(int folioId, ChargeRequest req, int userId) =>
+    public Task<Result<FolioDto>> AddChargeAsync(int folioId, ChargeRequest request, int userId) =>
         PostAsync(folioId, folio =>
         {
-            if (!HasAtMostTwoDecimals(req.Amount))
-                return (400, "Amounts can have at most 2 decimal places");
+            if (!HasAtMostTwoDecimals(request.Amount)) return TooManyDecimals;
 
-            var typeName = string.IsNullOrWhiteSpace(req.Type) ? nameof(FolioLineType.ServiceCharge) : req.Type;
+            var typeName = string.IsNullOrWhiteSpace(request.Type) ? nameof(FolioLineType.ServiceCharge) : request.Type;
             if (!Enum.TryParse<FolioLineType>(typeName, true, out var type) ||
                 (type != FolioLineType.ServiceCharge && type != FolioLineType.Tax))
-                return (400, "Type must be ServiceCharge or Tax");
+                return new Error("Folio.InvalidChargeType", "Type must be ServiceCharge or Tax", 400);
 
             folio.Lines.Add(new FolioLine
             {
                 Type = type,
-                Description = req.Description.Trim(),
-                Amount = req.Amount,
+                Description = request.Description.Trim(),
+                Amount = request.Amount,
                 PostedAt = DateTime.UtcNow,
                 PostedById = userId
             });
@@ -57,25 +64,25 @@ public class FolioService
         });
 
     // ===== Payment =====
-    public Task<Result<FolioDto>> AddPaymentAsync(int folioId, PaymentRequest req, int userId) =>
+    public Task<Result<FolioDto>> AddPaymentAsync(int folioId, PaymentRequest request, int userId) =>
         PostAsync(folioId, folio =>
         {
-            if (!HasAtMostTwoDecimals(req.Amount))
-                return (400, "Amounts can have at most 2 decimal places");
+            if (!HasAtMostTwoDecimals(request.Amount)) return TooManyDecimals;
 
-            if (!Enum.TryParse<PaymentMethod>(req.Method, true, out var method) || !Enum.IsDefined(method))
-                return (400, "Unknown payment method. Use Cash, Card, MobileMoney or BankTransfer");
+            if (!Enum.TryParse<PaymentMethod>(request.Method, true, out var method) || !Enum.IsDefined(method))
+                return new Error("Folio.InvalidPaymentMethod",
+                    "Unknown payment method. Use Cash, Card, MobileMoney or BankTransfer", 400);
 
             var due = BalanceOf(folio.Lines);
-            if (req.Amount > due)
-                return (409, $"The payment is more than the amount due ({Money(due)})");
+            if (request.Amount > due)
+                return new Error("Folio.Overpayment", $"The payment is more than the amount due ({Money(due)})", 409);
 
-            var note = string.IsNullOrWhiteSpace(req.Note) ? "" : $": {req.Note.Trim()}";
+            var note = string.IsNullOrWhiteSpace(request.Note) ? "" : $": {request.Note.Trim()}";
             folio.Lines.Add(new FolioLine
             {
                 Type = FolioLineType.Payment,
                 Description = $"Payment ({method}){note}",
-                Amount = req.Amount,
+                Amount = request.Amount,
                 PaymentMethod = method,
                 PostedAt = DateTime.UtcNow,
                 PostedById = userId
@@ -84,22 +91,22 @@ public class FolioService
         });
 
     // ===== Discount or correction (managers only, enforced in the controller) =====
-    public Task<Result<FolioDto>> AddAdjustmentAsync(int folioId, AdjustmentRequest req, int userId) =>
+    public Task<Result<FolioDto>> AddAdjustmentAsync(int folioId, AdjustmentRequest request, int userId) =>
         PostAsync(folioId, folio =>
         {
-            if (req.Amount == 0)
-                return (400, "The adjustment amount cannot be zero");
-            if (!HasAtMostTwoDecimals(req.Amount))
-                return (400, "Amounts can have at most 2 decimal places");
+            if (request.Amount == 0)
+                return new Error("Folio.ZeroAdjustment", "The adjustment amount cannot be zero", 400);
+            if (!HasAtMostTwoDecimals(request.Amount)) return TooManyDecimals;
 
-            if (BalanceOf(folio.Lines) + req.Amount < 0)
-                return (409, "This adjustment would make the balance negative. Refunds are not supported");
+            if (BalanceOf(folio.Lines) + request.Amount < 0)
+                return new Error("Folio.NegativeBalance",
+                    "This adjustment would make the balance negative. Refunds are not supported", 409);
 
             folio.Lines.Add(new FolioLine
             {
                 Type = FolioLineType.Adjustment,
-                Description = $"Adjustment: {req.Reason.Trim()}",
-                Amount = req.Amount,
+                Description = $"Adjustment: {request.Reason.Trim()}",
+                Amount = request.Amount,
                 PostedAt = DateTime.UtcNow,
                 PostedById = userId
             });
@@ -107,7 +114,7 @@ public class FolioService
         });
 
     // Lock the folio, check it is open, let the caller add a line, recalculate and save
-    private async Task<Result<FolioDto>> PostAsync(int folioId, Func<Folio, (int Code, string Message)?> change)
+    private async Task<Result<FolioDto>> PostAsync(int folioId, Func<Folio, Error?> change)
     {
         await using var tx = await _db.Database.BeginTransactionAsync();
 
@@ -115,23 +122,23 @@ public class FolioService
         await _db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(2, {folioId})");
 
         var folio = await _db.Folios.Include(f => f.Lines).FirstOrDefaultAsync(f => f.Id == folioId);
-        if (folio is null) return Fail(404, "Folio not found");
-        if (folio.Status != FolioStatus.Open) return Fail(409, "This folio is closed and cannot be changed");
+        if (folio is null)
+            return Result<FolioDto>.NotFound("Folio.NotFound", "Folio not found");
+        if (folio.Status != FolioStatus.Open)
+            return Result<FolioDto>.Conflict("Folio.Closed", "This folio is closed and cannot be changed");
 
         var error = change(folio);
-        if (error is not null) return Fail(error.Value.Code, error.Value.Message);
+        if (error is not null)
+            return Result<FolioDto>.Fail(error);
 
         folio.Balance = decimal.Round(BalanceOf(folio.Lines), 2);
         await _db.SaveChangesAsync();
         await tx.CommitAsync();
 
-        return Result<FolioDto>.Ok((await GetAsync(folioId))!);
+        return await GetAsync(folioId);
     }
 
     private static bool HasAtMostTwoDecimals(decimal value) => decimal.Round(value, 2) == value;
 
     private static string Money(decimal value) => value.ToString("0.00", CultureInfo.InvariantCulture);
-
-    private static Result<FolioDto> Fail(int statusCode, string message) =>
-        Result<FolioDto>.Fail(statusCode, message);
 }

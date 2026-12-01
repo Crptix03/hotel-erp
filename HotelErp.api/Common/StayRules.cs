@@ -1,4 +1,4 @@
-﻿namespace HotelErp.Api.Services;
+﻿namespace HotelErp.Api.Common;
 
 public static class StayRules
 {

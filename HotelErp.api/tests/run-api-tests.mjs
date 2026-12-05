@@ -2,7 +2,6 @@
 // HotelErp.Api regression runner (parts 1 to 9). Needs Node 18 or newer and no packages.
 //   node run-api-tests.mjs                      run everything against http://localhost:5224
 //   node run-api-tests.mjs --host http://localhost:5224 --today 2026-12-03
-//   node run-api-tests.mjs --only FO            run only the tests whose id starts with FO (they may need earlier ones)
 //   node run-api-tests.mjs --stop               stop at the first failure
 // Start from a fresh database: dotnet ef database drop --force, then dotnet ef database update, then dotnet run.
 
@@ -4482,6 +4481,812 @@ const TESTS = [
         "section": null
     },
     {
+        "id": "CO-01",
+        "title": "Find the stay in room 102 (balance 3000)",
+        "method": "GET",
+        "path": "/api/stays?propertyId=1&status=CheckedIn&q=102",
+        "auth": "m",
+        "body": null,
+        "name": "find102",
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                1
+            ]
+        ],
+        "section": "CHECK-OUT AND PAYMENT (part 10)"
+    },
+    {
+        "id": "CO-02",
+        "title": "Final bill for room 102: 3000 due, check-out possible",
+        "method": "GET",
+        "path": "/api/stays/{{find102.response.body.$.items[0].id}}/final-bill",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.stayStatus",
+                "eq",
+                "CheckedIn"
+            ],
+            [
+                "$.amountDue",
+                "eq",
+                3000
+            ],
+            [
+                "$.canCheckOut",
+                "eq",
+                true
+            ],
+            [
+                "$.bill.balance",
+                "eq",
+                3000
+            ],
+            [
+                "$.bill.lines",
+                "len",
+                1
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-03",
+        "title": "Check out with no payment while 3000 is due",
+        "method": "POST",
+        "path": "/api/stays/{{find102.response.body.$.items[0].id}}/check-out",
+        "auth": "m",
+        "body": "{}",
+        "name": null,
+        "status": 409,
+        "code": "CheckOut.BalanceDue",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "CO-04",
+        "title": "A partial payment of 1000 is not enough (nothing is saved)",
+        "method": "POST",
+        "path": "/api/stays/{{find102.response.body.$.items[0].id}}/check-out",
+        "auth": "m",
+        "body": "{\"amount\": 1000, \"method\": \"Cash\"}",
+        "name": null,
+        "status": 409,
+        "code": "CheckOut.BalanceDue",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "CO-05",
+        "title": "More than the amount due",
+        "method": "POST",
+        "path": "/api/stays/{{find102.response.body.$.items[0].id}}/check-out",
+        "auth": "m",
+        "body": "{\"amount\": 3500, \"method\": \"Cash\"}",
+        "name": null,
+        "status": 409,
+        "code": "Folio.Overpayment",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "CO-06",
+        "title": "An amount but no payment method",
+        "method": "POST",
+        "path": "/api/stays/{{find102.response.body.$.items[0].id}}/check-out",
+        "auth": "m",
+        "body": "{\"amount\": 3000}",
+        "name": null,
+        "status": 400,
+        "code": "CheckOut.PaymentMethodRequired",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "CO-07",
+        "title": "Unknown payment method",
+        "method": "POST",
+        "path": "/api/stays/{{find102.response.body.$.items[0].id}}/check-out",
+        "auth": "m",
+        "body": "{\"amount\": 3000, \"method\": \"Seashells\"}",
+        "name": null,
+        "status": 400,
+        "code": "Folio.InvalidPaymentMethod",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "CO-08",
+        "title": "Three decimal places",
+        "method": "POST",
+        "path": "/api/stays/{{find102.response.body.$.items[0].id}}/check-out",
+        "auth": "m",
+        "body": "{\"amount\": 2999.999, \"method\": \"Cash\"}",
+        "name": null,
+        "status": 400,
+        "code": "Folio.TooManyDecimals",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "CO-09",
+        "title": "Amount of zero",
+        "method": "POST",
+        "path": "/api/stays/{{find102.response.body.$.items[0].id}}/check-out",
+        "auth": "m",
+        "body": "{\"amount\": 0, \"method\": \"Cash\"}",
+        "name": null,
+        "status": 400,
+        "code": "Validation.Failed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "CO-10",
+        "title": "After all those refusals nothing has changed: still 3000 due, still checked in",
+        "method": "GET",
+        "path": "/api/stays/{{find102.response.body.$.items[0].id}}/final-bill",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.stayStatus",
+                "eq",
+                "CheckedIn"
+            ],
+            [
+                "$.amountDue",
+                "eq",
+                3000
+            ],
+            [
+                "$.bill.lines",
+                "len",
+                1
+            ],
+            [
+                "$.bill.status",
+                "eq",
+                "Open"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-11",
+        "title": "Front desk checks room 102 out and takes 3000 by card",
+        "method": "POST",
+        "path": "/api/stays/{{find102.response.body.$.items[0].id}}/check-out",
+        "auth": "f",
+        "body": "{\"amount\": 3000, \"method\": \"Card\", \"note\": \"Settled at the front desk\"}",
+        "name": "out102",
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.roomNo",
+                "eq",
+                "102"
+            ],
+            [
+                "$.checkedOutAt",
+                "exists",
+                null
+            ],
+            [
+                "$.reservationStatus",
+                "eq",
+                "CheckedIn"
+            ],
+            [
+                "$.receipt.status",
+                "eq",
+                "Closed"
+            ],
+            [
+                "$.receipt.balance",
+                "eq",
+                0
+            ],
+            [
+                "$.receipt.isPaidInFull",
+                "eq",
+                true
+            ],
+            [
+                "$.receipt.lines",
+                "len",
+                2
+            ],
+            [
+                "$.receipt.lines[1].type",
+                "eq",
+                "Payment"
+            ],
+            [
+                "$.receipt.lines[1].paymentMethod",
+                "eq",
+                "Card"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-12",
+        "title": "Room 102 is now Dirty, waiting for housekeeping",
+        "method": "GET",
+        "path": "/api/rooms/2",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.roomNo",
+                "eq",
+                "102"
+            ],
+            [
+                "$.status",
+                "eq",
+                "Dirty"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-13",
+        "title": "The stay is CheckedOut and has a check-out time",
+        "method": "GET",
+        "path": "/api/stays/{{find102.response.body.$.items[0].id}}",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "CheckedOut"
+            ],
+            [
+                "$.actualCheckOut",
+                "exists",
+                null
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-14",
+        "title": "Check out the same stay again",
+        "method": "POST",
+        "path": "/api/stays/{{find102.response.body.$.items[0].id}}/check-out",
+        "auth": "m",
+        "body": "{}",
+        "name": null,
+        "status": 409,
+        "code": "CheckOut.NotCheckedIn",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "CO-15",
+        "title": "A closed folio takes no payment",
+        "method": "POST",
+        "path": "/api/folios/{{out102.response.body.$.receipt.id}}/payments",
+        "auth": "m",
+        "body": "{\"amount\": 1, \"method\": \"Cash\"}",
+        "name": null,
+        "status": 409,
+        "code": "Folio.Closed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "CO-16",
+        "title": "A closed folio takes no charge",
+        "method": "POST",
+        "path": "/api/folios/{{out102.response.body.$.receipt.id}}/charges",
+        "auth": "m",
+        "body": "{\"description\": \"Late minibar\", \"amount\": 50}",
+        "name": null,
+        "status": 409,
+        "code": "Folio.Closed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "CO-17",
+        "title": "The booking is still CheckedIn, because room 101 of the same booking is still occupied",
+        "method": "GET",
+        "path": "/api/reservations/{{bookA.response.body.$.id}}",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "CheckedIn"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-18",
+        "title": "Room 101 is already paid in full: check out with an empty body",
+        "method": "POST",
+        "path": "/api/stays/{{find101.response.body.$.items[0].id}}/check-out",
+        "auth": "m",
+        "body": "{}",
+        "name": "out101",
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.roomNo",
+                "eq",
+                "101"
+            ],
+            [
+                "$.reservationStatus",
+                "eq",
+                "CheckedOut"
+            ],
+            [
+                "$.receipt.status",
+                "eq",
+                "Closed"
+            ],
+            [
+                "$.receipt.lines",
+                "len",
+                6
+            ],
+            [
+                "$.receipt.balance",
+                "eq",
+                0
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-19",
+        "title": "Now the whole booking is CheckedOut",
+        "method": "GET",
+        "path": "/api/reservations/{{bookA.response.body.$.id}}",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "CheckedOut"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-20",
+        "title": "The final bill of a checked-out stay: nothing due, no check-out possible",
+        "method": "GET",
+        "path": "/api/stays/{{find101.response.body.$.items[0].id}}/final-bill",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.stayStatus",
+                "eq",
+                "CheckedOut"
+            ],
+            [
+                "$.amountDue",
+                "eq",
+                0
+            ],
+            [
+                "$.canCheckOut",
+                "eq",
+                false
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-21",
+        "title": "Rooms by status: 3 occupied, 2 dirty, 3 clean",
+        "method": "GET",
+        "path": "/api/rooms/summary",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.Occupied",
+                "eq",
+                3
+            ],
+            [
+                "$.Dirty",
+                "eq",
+                2
+            ],
+            [
+                "$.Clean",
+                "eq",
+                3
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-22",
+        "title": "Housekeeping cleans room 101",
+        "method": "PATCH",
+        "path": "/api/rooms/1/status",
+        "auth": "f",
+        "body": "{\"status\": \"Clean\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "Clean"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-23",
+        "title": "Housekeeping cleans room 102",
+        "method": "PATCH",
+        "path": "/api/rooms/2/status",
+        "auth": "f",
+        "body": "{\"status\": \"Clean\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "Clean"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-24",
+        "title": "Find the stay in room 103 (balance 1500)",
+        "method": "GET",
+        "path": "/api/stays?propertyId=1&status=CheckedIn&q=103",
+        "auth": "m",
+        "body": null,
+        "name": "find103",
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                1
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-25",
+        "title": "Check out with no body at all while 1500 is due",
+        "method": "POST",
+        "path": "/api/stays/{{find103.response.body.$.items[0].id}}/check-out",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 409,
+        "code": "CheckOut.BalanceDue",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "CO-26",
+        "title": "Room 103 pays exactly 1500 by bank transfer",
+        "method": "POST",
+        "path": "/api/stays/{{find103.response.body.$.items[0].id}}/check-out",
+        "auth": "m",
+        "body": "{\"amount\": 1500, \"method\": \"BankTransfer\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.roomNo",
+                "eq",
+                "103"
+            ],
+            [
+                "$.reservationStatus",
+                "eq",
+                "CheckedOut"
+            ],
+            [
+                "$.receipt.lines",
+                "len",
+                2
+            ],
+            [
+                "$.receipt.balance",
+                "eq",
+                0
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-27",
+        "title": "Find the stay in room 104 (balance 1500)",
+        "method": "GET",
+        "path": "/api/stays?propertyId=1&status=CheckedIn&q=104",
+        "auth": "m",
+        "body": null,
+        "name": "find104",
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                1
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-28",
+        "title": "Room 104 pays 1500 in cash",
+        "method": "POST",
+        "path": "/api/stays/{{find104.response.body.$.items[0].id}}/check-out",
+        "auth": "m",
+        "body": "{\"amount\": 1500, \"method\": \"Cash\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.roomNo",
+                "eq",
+                "104"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-29",
+        "title": "Find the stay in room 203 (balance 2500)",
+        "method": "GET",
+        "path": "/api/stays?propertyId=1&status=CheckedIn&q=203",
+        "auth": "m",
+        "body": null,
+        "name": "find203",
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                1
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-30",
+        "title": "Room 203 pays 2500 by mobile money",
+        "method": "POST",
+        "path": "/api/stays/{{find203.response.body.$.items[0].id}}/check-out",
+        "auth": "m",
+        "body": "{\"amount\": 2500, \"method\": \"MobileMoney\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.roomNo",
+                "eq",
+                "203"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-31",
+        "title": "Nobody is checked in any more",
+        "method": "GET",
+        "path": "/api/stays?propertyId=1&status=CheckedIn",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                0
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-32",
+        "title": "Five stays are checked out",
+        "method": "GET",
+        "path": "/api/stays?propertyId=1&status=CheckedOut",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                5
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-33",
+        "title": "Rooms by status: 0 occupied, 3 dirty (103, 104, 203), 5 clean",
+        "method": "GET",
+        "path": "/api/rooms/summary",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.Occupied",
+                "eq",
+                0
+            ],
+            [
+                "$.Dirty",
+                "eq",
+                3
+            ],
+            [
+                "$.Clean",
+                "eq",
+                5
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-34",
+        "title": "Availability for tonight: every Standard room is free again",
+        "method": "GET",
+        "path": "/api/availability?propertyId=1&checkIn={{today}}&checkOut={{tomorrow}}",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.roomTypes[0].reserved",
+                "eq",
+                0
+            ],
+            [
+                "$.roomTypes[0].available",
+                "eq",
+                4
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-35",
+        "title": "A new guest books a Standard room for tonight",
+        "method": "POST",
+        "path": "/api/reservations",
+        "auth": "m",
+        "body": "{\"propertyId\": 1, \"guestId\": {{guestA.response.body.$.id}}, \"source\": \"Phone\", \"checkIn\": \"{{today}}\", \"checkOut\": \"{{tomorrow}}\", \"items\": [{\"roomTypeId\": 1, \"ratePlanId\": 1, \"quantity\": 1}]}",
+        "name": "bookD",
+        "status": 201,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "CO-36",
+        "title": "Check in: the cleaned room 101 is used, the dirty ones are skipped",
+        "method": "POST",
+        "path": "/api/reservations/{{bookD.response.body.$.id}}/check-in",
+        "auth": "m",
+        "body": "{\"idType\": \"NationalId\", \"idNumber\": \"ET9988776655\", \"issuingCountry\": \"Ethiopia\", \"expiryDate\": \"2032-05-01\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.stays[0].roomNo",
+                "eq",
+                "101"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "CO-37",
+        "title": "Check-out of a stay that does not exist",
+        "method": "POST",
+        "path": "/api/stays/99999/check-out",
+        "auth": "m",
+        "body": "{}",
+        "name": null,
+        "status": 404,
+        "code": "Stay.NotFound",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "CO-38",
+        "title": "Final bill of a stay that does not exist",
+        "method": "GET",
+        "path": "/api/stays/99999/final-bill",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 404,
+        "code": "Stay.NotFound",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "CO-39",
+        "title": "Check-out without a token",
+        "method": "POST",
+        "path": "/api/stays/1/check-out",
+        "auth": null,
+        "body": "{}",
+        "name": null,
+        "status": 401,
+        "code": "Auth.Unauthorized",
+        "checks": [],
+        "section": null
+    },
+    {
         "id": "MW-01",
         "title": "Broken JSON in the body",
         "method": "POST",
@@ -4562,7 +5367,6 @@ const TESTS = [
 const args = process.argv.slice(2);
 const opt = (name, fallback) => { const i = args.indexOf('--' + name); return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : fallback; };
 const host = opt('host', 'http://localhost:5224').replace(/\/$/, '');
-const only = opt('only', '');
 const stopOnFail = args.includes('--stop');
 
 // "Today" follows the hotel's clock (UTC+3), like the API does
@@ -4629,10 +5433,8 @@ const failures = [];
 let lastSection = null;
 
 for (const t of TESTS) {
-    if (t.section && t.section !== lastSection && (!only || t.id.startsWith(only))) { console.log('\n' + c.bold('== ' + t.section)); }
+    if (t.section && t.section !== lastSection) { console.log('\n' + c.bold('== ' + t.section)); }
     if (t.section) lastSection = t.section;
-    if (only && !t.id.startsWith(only) && !['AUTH-01', 'AUTH-02'].includes(t.id) && !t.name) continue;
-    if (only && !t.id.startsWith(only) && !t.name) continue;
 
     const problems = [];
     let res = { status: 0, body: null, headers: new Headers(), text: '' };

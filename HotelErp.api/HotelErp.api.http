@@ -13,9 +13,9 @@
 # Every request has an "expect" line. A request is OK when the status, the error code and the listed values match.
 
 @host = http://localhost:5224
-@today = 2026-12-04
-@tomorrow = 2026-12-05
-@dayAfter = 2026-12-06
+@today = 2026-12-05
+@tomorrow = 2026-12-06
+@dayAfter = 2026-12-07
 
 
 ### ===================== AUTH: login, tokens and roles =====================
@@ -26,7 +26,7 @@
 #   $.name = "Hotel Manager"
 #   $.token is present
 # @name login
-POST http://localhost:5224/api/auth/login
+POST {{host}}/api/auth/login
 Content-Type: application/json
 
 {"email": "manager@gezana.local", "password": "Manager@123"}
@@ -39,7 +39,7 @@ Content-Type: application/json
 #   $.role = "FrontDesk"
 #   $.name = "Front Desk"
 # @name login2
-POST http://localhost:5224/api/auth/login
+POST {{host}}/api/auth/login
 Content-Type: application/json
 
 {"email": "frontdesk@gezana.local", "password": "Front@123"}
@@ -49,21 +49,21 @@ Content-Type: application/json
 
 ### AUTH-03: Wrong password
 # expect: 401 Auth.InvalidCredentials
-POST http://localhost:5224/api/auth/login
+POST {{host}}/api/auth/login
 Content-Type: application/json
 
 {"email": "manager@gezana.local", "password": "nope"}
 
 ### AUTH-04: Unknown email gets the same answer as a wrong password
 # expect: 401 Auth.InvalidCredentials
-POST http://localhost:5224/api/auth/login
+POST {{host}}/api/auth/login
 Content-Type: application/json
 
 {"email": "nobody@gezana.local", "password": "Manager@123"}
 
 ### AUTH-05: Empty email
 # expect: 400 Validation.Failed
-POST http://localhost:5224/api/auth/login
+POST {{host}}/api/auth/login
 Content-Type: application/json
 
 {"email": "", "password": "x"}
@@ -72,23 +72,23 @@ Content-Type: application/json
 # expect: 200
 #   $.name = "Hotel Manager"
 #   $.role = "Manager"
-GET http://localhost:5224/api/auth/me
+GET {{host}}/api/auth/me
 Authorization: Bearer {{token}}
 
 ### AUTH-07: Who am I (front desk)
 # expect: 200
 #   $.role = "FrontDesk"
-GET http://localhost:5224/api/auth/me
+GET {{host}}/api/auth/me
 Authorization: Bearer {{token2}}
 
 ### AUTH-08: No token
 # expect: 401 Auth.Unauthorized
 #   $.traceId is present
-GET http://localhost:5224/api/auth/me
+GET {{host}}/api/auth/me
 
 ### AUTH-09: A made-up token
 # expect: 401 Auth.Unauthorized
-GET http://localhost:5224/api/auth/me
+GET {{host}}/api/auth/me
 Authorization: Bearer not.a.real.token
 
 
@@ -97,14 +97,14 @@ Authorization: Bearer not.a.real.token
 ### AM-01: List (4 seeded)
 # expect: 200
 #   $ has 4 items
-GET http://localhost:5224/api/amenities
+GET {{host}}/api/amenities
 Authorization: Bearer {{token}}
 
 ### AM-02: Add an amenity
 # expect: 200
 #   $.name = "Air conditioning"
 # @name amenNew
-POST http://localhost:5224/api/amenities
+POST {{host}}/api/amenities
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -112,7 +112,7 @@ Content-Type: application/json
 
 ### AM-03: Same name again
 # expect: 409 Amenity.Duplicate
-POST http://localhost:5224/api/amenities
+POST {{host}}/api/amenities
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -120,7 +120,7 @@ Content-Type: application/json
 
 ### AM-04: Front desk may not add
 # expect: 403 Auth.Forbidden
-POST http://localhost:5224/api/amenities
+POST {{host}}/api/amenities
 Authorization: Bearer {{token2}}
 Content-Type: application/json
 
@@ -128,7 +128,7 @@ Content-Type: application/json
 
 ### AM-05: Empty name
 # expect: 400 Validation.Failed
-POST http://localhost:5224/api/amenities
+POST {{host}}/api/amenities
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -137,7 +137,7 @@ Content-Type: application/json
 ### AM-06: Edit it
 # expect: 200
 #   $.category = "Comfort"
-PUT http://localhost:5224/api/amenities/{{amenNew.response.body.$.id}}
+PUT {{host}}/api/amenities/{{amenNew.response.body.$.id}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -145,7 +145,7 @@ Content-Type: application/json
 
 ### AM-07: Edit an amenity that does not exist
 # expect: 404 Amenity.NotFound
-PUT http://localhost:5224/api/amenities/99999
+PUT {{host}}/api/amenities/99999
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -153,18 +153,18 @@ Content-Type: application/json
 
 ### AM-08: Delete it
 # expect: 204
-DELETE http://localhost:5224/api/amenities/{{amenNew.response.body.$.id}}
+DELETE {{host}}/api/amenities/{{amenNew.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### AM-09: Delete it again
 # expect: 404 Amenity.NotFound
-DELETE http://localhost:5224/api/amenities/{{amenNew.response.body.$.id}}
+DELETE {{host}}/api/amenities/{{amenNew.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### AM-10: List is back to 4
 # expect: 200
 #   $ has 4 items
-GET http://localhost:5224/api/amenities
+GET {{host}}/api/amenities
 Authorization: Bearer {{token}}
 
 
@@ -173,7 +173,7 @@ Authorization: Bearer {{token}}
 ### RT-01: List (Standard, Deluxe, Suite)
 # expect: 200
 #   $ has 3 items
-GET http://localhost:5224/api/room-types
+GET {{host}}/api/room-types
 Authorization: Bearer {{token}}
 
 ### RT-02: Get Standard
@@ -181,7 +181,7 @@ Authorization: Bearer {{token}}
 #   $.name = "Standard"
 #   $.baseRate = 1500
 #   $.amenities has 2 items
-GET http://localhost:5224/api/room-types/1
+GET {{host}}/api/room-types/1
 Authorization: Bearer {{token}}
 
 ### RT-03: Add "Family" with 3 amenities
@@ -189,7 +189,7 @@ Authorization: Bearer {{token}}
 #   header:location is present
 #   $.amenities has 3 items
 # @name rtNew
-POST http://localhost:5224/api/room-types
+POST {{host}}/api/room-types
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -197,7 +197,7 @@ Content-Type: application/json
 
 ### RT-04: Same name again
 # expect: 409 RoomType.Duplicate
-POST http://localhost:5224/api/room-types
+POST {{host}}/api/room-types
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -205,7 +205,7 @@ Content-Type: application/json
 
 ### RT-05: An amenity that does not exist
 # expect: 400 RoomType.UnknownAmenity
-POST http://localhost:5224/api/room-types
+POST {{host}}/api/room-types
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -213,12 +213,12 @@ Content-Type: application/json
 
 ### RT-06: Room type that does not exist
 # expect: 404 RoomType.NotFound
-GET http://localhost:5224/api/room-types/99999
+GET {{host}}/api/room-types/99999
 Authorization: Bearer {{token}}
 
 ### RT-07: Empty name
 # expect: 400 Validation.Failed
-POST http://localhost:5224/api/room-types
+POST {{host}}/api/room-types
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -226,7 +226,7 @@ Content-Type: application/json
 
 ### RT-08: Zero beds
 # expect: 400 Validation.Failed
-POST http://localhost:5224/api/room-types
+POST {{host}}/api/room-types
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -236,7 +236,7 @@ Content-Type: application/json
 # expect: 200
 #   $.amenities has 4 items
 #   $.baseRate = 4500
-PUT http://localhost:5224/api/room-types/{{rtNew.response.body.$.id}}
+PUT {{host}}/api/room-types/{{rtNew.response.body.$.id}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -244,7 +244,7 @@ Content-Type: application/json
 
 ### RT-10: Front desk may not add
 # expect: 403 Auth.Forbidden
-POST http://localhost:5224/api/room-types
+POST {{host}}/api/room-types
 Authorization: Bearer {{token2}}
 Content-Type: application/json
 
@@ -252,17 +252,17 @@ Content-Type: application/json
 
 ### RT-11: Delete a room type that rooms use
 # expect: 409 RoomType.InUse
-DELETE http://localhost:5224/api/room-types/1
+DELETE {{host}}/api/room-types/1
 Authorization: Bearer {{token}}
 
 ### RT-12: Delete Family
 # expect: 204
-DELETE http://localhost:5224/api/room-types/{{rtNew.response.body.$.id}}
+DELETE {{host}}/api/room-types/{{rtNew.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### RT-13: Family is gone
 # expect: 404 RoomType.NotFound
-GET http://localhost:5224/api/room-types/{{rtNew.response.body.$.id}}
+GET {{host}}/api/room-types/{{rtNew.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 
@@ -271,14 +271,14 @@ Authorization: Bearer {{token}}
 ### PR-01: List (one hotel)
 # expect: 200
 #   $ has 1 items
-GET http://localhost:5224/api/properties
+GET {{host}}/api/properties
 Authorization: Bearer {{token}}
 
 ### PR-02: Get the demo hotel (8 rooms)
 # expect: 200
 #   $.name = "Gezana Demo Hotel"
 #   $.roomCount = 8
-GET http://localhost:5224/api/properties/1
+GET {{host}}/api/properties/1
 Authorization: Bearer {{token}}
 
 ### PR-03: Add a property (code is stored in capitals)
@@ -286,7 +286,7 @@ Authorization: Bearer {{token}}
 #   $.code = "GDH2"
 #   header:location is present
 # @name propNew
-POST http://localhost:5224/api/properties
+POST {{host}}/api/properties
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -294,7 +294,7 @@ Content-Type: application/json
 
 ### PR-04: Same code in other capitals
 # expect: 409 Property.DuplicateCode
-POST http://localhost:5224/api/properties
+POST {{host}}/api/properties
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -302,13 +302,13 @@ Content-Type: application/json
 
 ### PR-05: Property that does not exist
 # expect: 404 Property.NotFound
-GET http://localhost:5224/api/properties/99999
+GET {{host}}/api/properties/99999
 Authorization: Bearer {{token}}
 
 ### PR-06: Edit it
 # expect: 200
 #   $.name = "Gezana Lakeside Resort"
-PUT http://localhost:5224/api/properties/{{propNew.response.body.$.id}}
+PUT {{host}}/api/properties/{{propNew.response.body.$.id}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -316,7 +316,7 @@ Content-Type: application/json
 
 ### PR-07: Front desk may not add
 # expect: 403 Auth.Forbidden
-POST http://localhost:5224/api/properties
+POST {{host}}/api/properties
 Authorization: Bearer {{token2}}
 Content-Type: application/json
 
@@ -324,7 +324,7 @@ Content-Type: application/json
 
 ### PR-08: Empty code
 # expect: 400 Validation.Failed
-POST http://localhost:5224/api/properties
+POST {{host}}/api/properties
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -332,12 +332,12 @@ Content-Type: application/json
 
 ### PR-09: Delete a property that has rooms
 # expect: 409 Property.HasRooms
-DELETE http://localhost:5224/api/properties/1
+DELETE {{host}}/api/properties/1
 Authorization: Bearer {{token}}
 
 ### PR-10: Delete the new property
 # expect: 204
-DELETE http://localhost:5224/api/properties/{{propNew.response.body.$.id}}
+DELETE {{host}}/api/properties/{{propNew.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 
@@ -347,37 +347,37 @@ Authorization: Bearer {{token}}
 # expect: 200
 #   $ has 8 items
 #   $[0].roomNo = "101"
-GET http://localhost:5224/api/rooms
+GET {{host}}/api/rooms
 Authorization: Bearer {{token}}
 
 ### RM-02: Filter: hotel 1 and status Clean
 # expect: 200
 #   $ has 8 items
-GET http://localhost:5224/api/rooms?propertyId=1&status=Clean
+GET {{host}}/api/rooms?propertyId=1&status=Clean
 Authorization: Bearer {{token}}
 
 ### RM-03: Filter: Deluxe rooms (3)
 # expect: 200
 #   $ has 3 items
-GET http://localhost:5224/api/rooms?roomTypeId=2
+GET {{host}}/api/rooms?roomTypeId=2
 Authorization: Bearer {{token}}
 
 ### RM-04: Unknown status in the filter
 # expect: 400 Room.InvalidStatus
-GET http://localhost:5224/api/rooms?status=Banana
+GET {{host}}/api/rooms?status=Banana
 Authorization: Bearer {{token}}
 
 ### RM-05: Summary: 8 clean
 # expect: 200
 #   $.Clean = 8
 #   $.Occupied = 0
-GET http://localhost:5224/api/rooms/summary
+GET {{host}}/api/rooms/summary
 Authorization: Bearer {{token}}
 
 ### RM-06: Get room id 1 (101)
 # expect: 200
 #   $.roomNo = "101"
-GET http://localhost:5224/api/rooms/1
+GET {{host}}/api/rooms/1
 Authorization: Bearer {{token}}
 
 ### RM-07: Add Deluxe room 204
@@ -385,7 +385,7 @@ Authorization: Bearer {{token}}
 #   $.status = "Clean"
 #   header:location is present
 # @name roomNew
-POST http://localhost:5224/api/rooms
+POST {{host}}/api/rooms
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -393,7 +393,7 @@ Content-Type: application/json
 
 ### RM-08: Same room number again
 # expect: 409 Room.Duplicate
-POST http://localhost:5224/api/rooms
+POST {{host}}/api/rooms
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -401,7 +401,7 @@ Content-Type: application/json
 
 ### RM-09: Property that does not exist
 # expect: 400 Room.UnknownProperty
-POST http://localhost:5224/api/rooms
+POST {{host}}/api/rooms
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -409,7 +409,7 @@ Content-Type: application/json
 
 ### RM-10: Room type that does not exist
 # expect: 400 Room.UnknownRoomType
-POST http://localhost:5224/api/rooms
+POST {{host}}/api/rooms
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -418,7 +418,7 @@ Content-Type: application/json
 ### RM-11: Edit room 204 (floor 3)
 # expect: 200
 #   $.floor = 3
-PUT http://localhost:5224/api/rooms/{{roomNew.response.body.$.id}}
+PUT {{host}}/api/rooms/{{roomNew.response.body.$.id}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -427,7 +427,7 @@ Content-Type: application/json
 ### RM-12: Mark it Dirty
 # expect: 200
 #   $.status = "Dirty"
-PATCH http://localhost:5224/api/rooms/{{roomNew.response.body.$.id}}/status
+PATCH {{host}}/api/rooms/{{roomNew.response.body.$.id}}/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -437,12 +437,12 @@ Content-Type: application/json
 # expect: 200
 #   $.Clean = 8
 #   $.Dirty = 1
-GET http://localhost:5224/api/rooms/summary
+GET {{host}}/api/rooms/summary
 Authorization: Bearer {{token}}
 
 ### RM-14: Setting Occupied by hand
 # expect: 400 Room.CannotSetOccupied
-PATCH http://localhost:5224/api/rooms/{{roomNew.response.body.$.id}}/status
+PATCH {{host}}/api/rooms/{{roomNew.response.body.$.id}}/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -450,7 +450,7 @@ Content-Type: application/json
 
 ### RM-15: Status "Banana"
 # expect: 400 Room.InvalidStatus
-PATCH http://localhost:5224/api/rooms/{{roomNew.response.body.$.id}}/status
+PATCH {{host}}/api/rooms/{{roomNew.response.body.$.id}}/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -459,7 +459,7 @@ Content-Type: application/json
 ### RM-16: Front desk marks it Clean (allowed)
 # expect: 200
 #   $.status = "Clean"
-PATCH http://localhost:5224/api/rooms/{{roomNew.response.body.$.id}}/status
+PATCH {{host}}/api/rooms/{{roomNew.response.body.$.id}}/status
 Authorization: Bearer {{token2}}
 Content-Type: application/json
 
@@ -467,7 +467,7 @@ Content-Type: application/json
 
 ### RM-17: Front desk may not edit a room
 # expect: 403 Auth.Forbidden
-PUT http://localhost:5224/api/rooms/{{roomNew.response.body.$.id}}
+PUT {{host}}/api/rooms/{{roomNew.response.body.$.id}}
 Authorization: Bearer {{token2}}
 Content-Type: application/json
 
@@ -475,7 +475,7 @@ Content-Type: application/json
 
 ### RM-18: Status change on a room that does not exist
 # expect: 404 Room.NotFound
-PATCH http://localhost:5224/api/rooms/99999/status
+PATCH {{host}}/api/rooms/99999/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -483,17 +483,17 @@ Content-Type: application/json
 
 ### RM-19: Delete room 204
 # expect: 204
-DELETE http://localhost:5224/api/rooms/{{roomNew.response.body.$.id}}
+DELETE {{host}}/api/rooms/{{roomNew.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### RM-20: Delete it again
 # expect: 404 Room.NotFound
-DELETE http://localhost:5224/api/rooms/{{roomNew.response.body.$.id}}
+DELETE {{host}}/api/rooms/{{roomNew.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### RM-21: Get a room that does not exist
 # expect: 404 Room.NotFound
-GET http://localhost:5224/api/rooms/99999
+GET {{host}}/api/rooms/99999
 Authorization: Bearer {{token}}
 
 
@@ -504,7 +504,7 @@ Authorization: Bearer {{token}}
 #   $ has 2 items
 #   $[0].price = 300
 #   $[1].rules has 1 items
-GET http://localhost:5224/api/rate-plans
+GET {{host}}/api/rate-plans
 Authorization: Bearer {{token}}
 
 ### RP-02: Get Room Only and its long-stay rule
@@ -512,14 +512,14 @@ Authorization: Bearer {{token}}
 #   $.name = "Room Only"
 #   $.rules[0].ruleType = "LengthOfStay"
 #   $.rules[0].adjustmentValue = -10
-GET http://localhost:5224/api/rate-plans/1
+GET {{host}}/api/rate-plans/1
 Authorization: Bearer {{token}}
 
 ### RP-03: Add the plan "Half Board"
 # expect: 201
 #   header:location is present
 # @name planNew
-POST http://localhost:5224/api/rate-plans
+POST {{host}}/api/rate-plans
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -527,7 +527,7 @@ Content-Type: application/json
 
 ### RP-04: Same name again
 # expect: 409 RatePlan.DuplicateName
-POST http://localhost:5224/api/rate-plans
+POST {{host}}/api/rate-plans
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -535,7 +535,7 @@ Content-Type: application/json
 
 ### RP-05: Dates the wrong way round
 # expect: 400 RatePlan.InvalidDates
-POST http://localhost:5224/api/rate-plans
+POST {{host}}/api/rate-plans
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -543,7 +543,7 @@ Content-Type: application/json
 
 ### RP-06: No dates at all
 # expect: 400 RatePlan.DatesRequired
-POST http://localhost:5224/api/rate-plans
+POST {{host}}/api/rate-plans
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -552,7 +552,7 @@ Content-Type: application/json
 ### RP-07: Edit the plan (price 750)
 # expect: 200
 #   $.price = 750
-PUT http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}
+PUT {{host}}/api/rate-plans/{{planNew.response.body.$.id}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -560,12 +560,12 @@ Content-Type: application/json
 
 ### RP-08: Plan that does not exist
 # expect: 404 RatePlan.NotFound
-GET http://localhost:5224/api/rate-plans/99999
+GET {{host}}/api/rate-plans/99999
 Authorization: Bearer {{token}}
 
 ### RP-09: Front desk may not add a plan
 # expect: 403 Auth.Forbidden
-POST http://localhost:5224/api/rate-plans
+POST {{host}}/api/rate-plans
 Authorization: Bearer {{token2}}
 Content-Type: application/json
 
@@ -573,7 +573,7 @@ Content-Type: application/json
 
 ### RP-10: Empty name
 # expect: 400 Validation.Failed
-POST http://localhost:5224/api/rate-plans
+POST {{host}}/api/rate-plans
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -586,7 +586,7 @@ Content-Type: application/json
 # expect: 200
 #   $.ruleType = "LengthOfStay"
 # @name ruleLos
-POST http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}/rules
+POST {{host}}/api/rate-plans/{{planNew.response.body.$.id}}/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -595,7 +595,7 @@ Content-Type: application/json
 ### RR-02: Weekend: 15% more
 # expect: 200
 # @name ruleWk
-POST http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}/rules
+POST {{host}}/api/rate-plans/{{planNew.response.body.$.id}}/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -604,7 +604,7 @@ Content-Type: application/json
 ### RR-03: Seasonal: +200 per night in March 2028
 # expect: 200
 # @name ruleSe
-POST http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}/rules
+POST {{host}}/api/rate-plans/{{planNew.response.body.$.id}}/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -612,7 +612,7 @@ Content-Type: application/json
 
 ### RR-04: Percent below -100
 # expect: 400 RateRule.InvalidPercent
-POST http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}/rules
+POST {{host}}/api/rate-plans/{{planNew.response.body.$.id}}/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -620,7 +620,7 @@ Content-Type: application/json
 
 ### RR-05: Max nights below min nights
 # expect: 400 RateRule.InvalidNights
-POST http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}/rules
+POST {{host}}/api/rate-plans/{{planNew.response.body.$.id}}/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -628,7 +628,7 @@ Content-Type: application/json
 
 ### RR-06: Seasonal rule with no dates
 # expect: 400 RateRule.SeasonalNeedsDates
-POST http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}/rules
+POST {{host}}/api/rate-plans/{{planNew.response.body.$.id}}/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -636,7 +636,7 @@ Content-Type: application/json
 
 ### RR-07: Unknown rule type
 # expect: 400 RateRule.InvalidType
-POST http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}/rules
+POST {{host}}/api/rate-plans/{{planNew.response.body.$.id}}/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -644,7 +644,7 @@ Content-Type: application/json
 
 ### RR-08: Unknown adjustment type
 # expect: 400 RateRule.InvalidAdjustmentType
-POST http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}/rules
+POST {{host}}/api/rate-plans/{{planNew.response.body.$.id}}/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -652,7 +652,7 @@ Content-Type: application/json
 
 ### RR-09: Valid-from after valid-to
 # expect: 400 RateRule.InvalidDates
-POST http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}/rules
+POST {{host}}/api/rate-plans/{{planNew.response.body.$.id}}/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -660,7 +660,7 @@ Content-Type: application/json
 
 ### RR-10: Rule on a plan that does not exist
 # expect: 404 RatePlan.NotFound
-POST http://localhost:5224/api/rate-plans/99999/rules
+POST {{host}}/api/rate-plans/99999/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -669,7 +669,7 @@ Content-Type: application/json
 ### RR-11: Edit the long-stay rule: 14+ nights, 15% off
 # expect: 200
 #   $.minNights = 14
-PUT http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}/rules/{{ruleLos.response.body.$.id}}
+PUT {{host}}/api/rate-plans/{{planNew.response.body.$.id}}/rules/{{ruleLos.response.body.$.id}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -677,7 +677,7 @@ Content-Type: application/json
 
 ### RR-12: The same rule under another plan
 # expect: 404 RateRule.NotFound
-PUT http://localhost:5224/api/rate-plans/1/rules/{{ruleLos.response.body.$.id}}
+PUT {{host}}/api/rate-plans/1/rules/{{ruleLos.response.body.$.id}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -686,22 +686,22 @@ Content-Type: application/json
 ### RR-13: The plan now has 3 rules
 # expect: 200
 #   $.rules has 3 items
-GET http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}
+GET {{host}}/api/rate-plans/{{planNew.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### RR-14: Delete the weekend rule
 # expect: 204
-DELETE http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}/rules/{{ruleWk.response.body.$.id}}
+DELETE {{host}}/api/rate-plans/{{planNew.response.body.$.id}}/rules/{{ruleWk.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### RR-15: Delete it again
 # expect: 404 RateRule.NotFound
-DELETE http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}/rules/{{ruleWk.response.body.$.id}}
+DELETE {{host}}/api/rate-plans/{{planNew.response.body.$.id}}/rules/{{ruleWk.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### RR-16: Front desk may not add a rule
 # expect: 403 Auth.Forbidden
-POST http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}/rules
+POST {{host}}/api/rate-plans/{{planNew.response.body.$.id}}/rules
 Authorization: Bearer {{token2}}
 Content-Type: application/json
 
@@ -709,12 +709,12 @@ Content-Type: application/json
 
 ### RR-17: Delete the plan (its rules go with it)
 # expect: 204
-DELETE http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}
+DELETE {{host}}/api/rate-plans/{{planNew.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### RR-18: The plan is gone
 # expect: 404 RatePlan.NotFound
-GET http://localhost:5224/api/rate-plans/{{planNew.response.body.$.id}}
+GET {{host}}/api/rate-plans/{{planNew.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 
@@ -726,75 +726,75 @@ Authorization: Bearer {{token}}
 #   $.total = 4500
 #   $.averageNightly = 1500
 #   $.breakdown has 3 items
-GET http://localhost:5224/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2028-03-01&checkOut=2028-03-04
+GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2028-03-01&checkOut=2028-03-04
 Authorization: Bearer {{token}}
 
 ### QT-02: Standard + Bed & Breakfast, 3 nights
 # expect: 200
 #   $.total = 5400
 #   $.averageNightly = 1800
-GET http://localhost:5224/api/rates/quote?roomTypeId=1&ratePlanId=2&checkIn=2028-03-01&checkOut=2028-03-04
+GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=2&checkIn=2028-03-01&checkOut=2028-03-04
 Authorization: Bearer {{token}}
 
 ### QT-03: Deluxe + Room Only, 6 nights (no long-stay discount)
 # expect: 200
 #   $.total = 15000
-GET http://localhost:5224/api/rates/quote?roomTypeId=2&ratePlanId=1&checkIn=2028-03-01&checkOut=2028-03-07
+GET {{host}}/api/rates/quote?roomTypeId=2&ratePlanId=1&checkIn=2028-03-01&checkOut=2028-03-07
 Authorization: Bearer {{token}}
 
 ### QT-04: Deluxe + Room Only, 7 nights (10% off)
 # expect: 200
 #   $.total = 15750
 #   $.averageNightly = 2250
-GET http://localhost:5224/api/rates/quote?roomTypeId=2&ratePlanId=1&checkIn=2028-03-01&checkOut=2028-03-08
+GET {{host}}/api/rates/quote?roomTypeId=2&ratePlanId=1&checkIn=2028-03-01&checkOut=2028-03-08
 Authorization: Bearer {{token}}
 
 ### QT-05: Suite + Bed & Breakfast, 7 nights (that plan has no rules)
 # expect: 200
 #   $.total = 37100
 #   $.averageNightly = 5300
-GET http://localhost:5224/api/rates/quote?roomTypeId=3&ratePlanId=2&checkIn=2028-03-01&checkOut=2028-03-08
+GET {{host}}/api/rates/quote?roomTypeId=3&ratePlanId=2&checkIn=2028-03-01&checkOut=2028-03-08
 Authorization: Bearer {{token}}
 
 ### QT-06: Check-out before check-in
 # expect: 400 Stay.InvalidDates
-GET http://localhost:5224/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2028-03-05&checkOut=2028-03-01
+GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2028-03-05&checkOut=2028-03-01
 Authorization: Bearer {{token}}
 
 ### QT-07: Same day
 # expect: 400 Stay.InvalidDates
-GET http://localhost:5224/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2028-03-05&checkOut=2028-03-05
+GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2028-03-05&checkOut=2028-03-05
 Authorization: Bearer {{token}}
 
 ### QT-08: Missing dates
 # expect: 400 Stay.InvalidDates
-GET http://localhost:5224/api/rates/quote?roomTypeId=1&ratePlanId=1
+GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1
 Authorization: Bearer {{token}}
 
 ### QT-09: Room type that does not exist
 # expect: 404 RoomType.NotFound
-GET http://localhost:5224/api/rates/quote?roomTypeId=99999&ratePlanId=1&checkIn=2028-03-01&checkOut=2028-03-04
+GET {{host}}/api/rates/quote?roomTypeId=99999&ratePlanId=1&checkIn=2028-03-01&checkOut=2028-03-04
 Authorization: Bearer {{token}}
 
 ### QT-10: Rate plan that does not exist
 # expect: 404 RatePlan.NotFound
-GET http://localhost:5224/api/rates/quote?roomTypeId=1&ratePlanId=99999&checkIn=2028-03-01&checkOut=2028-03-04
+GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=99999&checkIn=2028-03-01&checkOut=2028-03-04
 Authorization: Bearer {{token}}
 
 ### QT-11: Dates outside the plan (2031)
 # expect: 400 RatePlan.NotValidForDates
-GET http://localhost:5224/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2031-01-01&checkOut=2031-01-04
+GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2031-01-01&checkOut=2031-01-04
 Authorization: Bearer {{token}}
 
 ### QT-12: Longer than 365 nights
 # expect: 400 Stay.InvalidDates
-GET http://localhost:5224/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2028-03-01&checkOut=2029-04-01
+GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2028-03-01&checkOut=2029-04-01
 Authorization: Bearer {{token}}
 
 ### QT-13: Add a weekend rule (+15%) to Room Only
 # expect: 200
 # @name stackWk
-POST http://localhost:5224/api/rate-plans/1/rules
+POST {{host}}/api/rate-plans/1/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -803,7 +803,7 @@ Content-Type: application/json
 ### QT-14: Add a seasonal rule (+200) for March 2028 to Room Only
 # expect: 200
 # @name stackSe
-POST http://localhost:5224/api/rate-plans/1/rules
+POST {{host}}/api/rate-plans/1/rules
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -816,30 +816,30 @@ Content-Type: application/json
 #   $.breakdown[0].rate = 1550
 #   $.breakdown[2].rate = 1752.5
 #   $.breakdown[3].rate = 1752.5
-GET http://localhost:5224/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2028-03-01&checkOut=2028-03-08
+GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2028-03-01&checkOut=2028-03-08
 Authorization: Bearer {{token}}
 
 ### QT-16: Stacked rules, 6 nights (no long-stay discount)
 # expect: 200
 #   $.total = 10650
 #   $.averageNightly = 1775
-GET http://localhost:5224/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2028-03-01&checkOut=2028-03-07
+GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2028-03-01&checkOut=2028-03-07
 Authorization: Bearer {{token}}
 
 ### QT-17: Delete the weekend rule
 # expect: 204
-DELETE http://localhost:5224/api/rate-plans/1/rules/{{stackWk.response.body.$.id}}
+DELETE {{host}}/api/rate-plans/1/rules/{{stackWk.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### QT-18: Delete the seasonal rule
 # expect: 204
-DELETE http://localhost:5224/api/rate-plans/1/rules/{{stackSe.response.body.$.id}}
+DELETE {{host}}/api/rate-plans/1/rules/{{stackSe.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### QT-19: Back to the plain price
 # expect: 200
 #   $.total = 4500
-GET http://localhost:5224/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2028-03-01&checkOut=2028-03-04
+GET {{host}}/api/rates/quote?roomTypeId=1&ratePlanId=1&checkIn=2028-03-01&checkOut=2028-03-04
 Authorization: Bearer {{token}}
 
 
@@ -850,7 +850,7 @@ Authorization: Bearer {{token}}
 #   header:location is present
 #   $.idDocuments has 0 items
 # @name guestA
-POST http://localhost:5224/api/guests
+POST {{host}}/api/guests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -858,7 +858,7 @@ Content-Type: application/json
 
 ### GU-02: Same name and phone in other capitals
 # expect: 409 Guest.Duplicate
-POST http://localhost:5224/api/guests
+POST {{host}}/api/guests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -866,7 +866,7 @@ Content-Type: application/json
 
 ### GU-03: Bad email
 # expect: 400 Validation.Failed
-POST http://localhost:5224/api/guests
+POST {{host}}/api/guests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -874,7 +874,7 @@ Content-Type: application/json
 
 ### GU-04: Empty name
 # expect: 400 Validation.Failed
-POST http://localhost:5224/api/guests
+POST {{host}}/api/guests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -883,7 +883,7 @@ Content-Type: application/json
 ### GU-05: Add guest g1 (a throw-away guest for the ID tests)
 # expect: 201
 # @name g1
-POST http://localhost:5224/api/guests
+POST {{host}}/api/guests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -893,34 +893,34 @@ Content-Type: application/json
 # expect: 200
 #   $.total = 1
 #   $.items[0].fullName = "Mulu Alem"
-GET http://localhost:5224/api/guests?q=mulu
+GET {{host}}/api/guests?q=mulu
 Authorization: Bearer {{token}}
 
 ### GU-07: Search by phone
 # expect: 200
 #   $.total = 1
 #   $.items[0].fullName = "Abebe Kebede"
-GET http://localhost:5224/api/guests?q=911
+GET {{host}}/api/guests?q=911
 Authorization: Bearer {{token}}
 
 ### GU-08: Paging: 1 per page
 # expect: 200
 #   $.items has 1 items
 #   $.total = 2
-GET http://localhost:5224/api/guests?page=1&pageSize=1
+GET {{host}}/api/guests?page=1&pageSize=1
 Authorization: Bearer {{token}}
 
 ### GU-09: Out-of-range paging is corrected
 # expect: 200
 #   $.page = 1
 #   $.pageSize = 100
-GET http://localhost:5224/api/guests?page=0&pageSize=500
+GET {{host}}/api/guests?page=0&pageSize=500
 Authorization: Bearer {{token}}
 
 ### GU-10: Edit g1 (new email)
 # expect: 200
 #   $.email = "mulu.alem@example.com"
-PUT http://localhost:5224/api/guests/{{g1.response.body.$.id}}
+PUT {{host}}/api/guests/{{g1.response.body.$.id}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -928,7 +928,7 @@ Content-Type: application/json
 
 ### GU-11: Guest that does not exist
 # expect: 404 Guest.NotFound
-GET http://localhost:5224/api/guests/99999
+GET {{host}}/api/guests/99999
 Authorization: Bearer {{token}}
 
 ### GU-12: Add a national ID (number is masked, not verified)
@@ -936,7 +936,7 @@ Authorization: Bearer {{token}}
 #   $.idNumberMasked = "********1111"
 #   $.isVerified = false
 # @name d1
-POST http://localhost:5224/api/guests/{{g1.response.body.$.id}}/id-documents
+POST {{host}}/api/guests/{{g1.response.body.$.id}}/id-documents
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -944,7 +944,7 @@ Content-Type: application/json
 
 ### GU-13: Same ID again
 # expect: 409 IdDocument.Duplicate
-POST http://localhost:5224/api/guests/{{g1.response.body.$.id}}/id-documents
+POST {{host}}/api/guests/{{g1.response.body.$.id}}/id-documents
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -952,7 +952,7 @@ Content-Type: application/json
 
 ### GU-14: Unknown ID type
 # expect: 400 IdDocument.InvalidType
-POST http://localhost:5224/api/guests/{{g1.response.body.$.id}}/id-documents
+POST {{host}}/api/guests/{{g1.response.body.$.id}}/id-documents
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -962,7 +962,7 @@ Content-Type: application/json
 # expect: 200
 #   $.isExpired = true
 # @name d2
-POST http://localhost:5224/api/guests/{{g1.response.body.$.id}}/id-documents
+POST {{host}}/api/guests/{{g1.response.body.$.id}}/id-documents
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -972,19 +972,19 @@ Content-Type: application/json
 # expect: 200
 #   $.isVerified = true
 #   $.verifiedByName = "Hotel Manager"
-POST http://localhost:5224/api/guests/{{g1.response.body.$.id}}/id-documents/{{d1.response.body.$.id}}/verify
+POST {{host}}/api/guests/{{g1.response.body.$.id}}/id-documents/{{d1.response.body.$.id}}/verify
 Authorization: Bearer {{token}}
 
 ### GU-17: Verify the expired passport
 # expect: 400 IdDocument.Expired
-POST http://localhost:5224/api/guests/{{g1.response.body.$.id}}/id-documents/{{d2.response.body.$.id}}/verify
+POST {{host}}/api/guests/{{g1.response.body.$.id}}/id-documents/{{d2.response.body.$.id}}/verify
 Authorization: Bearer {{token}}
 
 ### GU-18: Change the ID number: verification is cancelled
 # expect: 200
 #   $.isVerified = false
 #   $.idNumberMasked = "********3333"
-PUT http://localhost:5224/api/guests/{{g1.response.body.$.id}}/id-documents/{{d1.response.body.$.id}}
+PUT {{host}}/api/guests/{{g1.response.body.$.id}}/id-documents/{{d1.response.body.$.id}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -993,12 +993,12 @@ Content-Type: application/json
 ### GU-19: Guest detail: 2 documents
 # expect: 200
 #   $.idDocuments has 2 items
-GET http://localhost:5224/api/guests/{{g1.response.body.$.id}}
+GET {{host}}/api/guests/{{g1.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### GU-20: ID document for a guest that does not exist
 # expect: 404 Guest.NotFound
-POST http://localhost:5224/api/guests/99999/id-documents
+POST {{host}}/api/guests/99999/id-documents
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1006,13 +1006,13 @@ Content-Type: application/json
 
 ### GU-21: Verify an ID under the wrong guest
 # expect: 404 IdDocument.NotFound
-POST http://localhost:5224/api/guests/{{guestA.response.body.$.id}}/id-documents/{{d1.response.body.$.id}}/verify
+POST {{host}}/api/guests/{{guestA.response.body.$.id}}/id-documents/{{d1.response.body.$.id}}/verify
 Authorization: Bearer {{token}}
 
 ### GU-22: Front desk adds a passport (allowed)
 # expect: 200
 # @name d3
-POST http://localhost:5224/api/guests/{{g1.response.body.$.id}}/id-documents
+POST {{host}}/api/guests/{{g1.response.body.$.id}}/id-documents
 Authorization: Bearer {{token2}}
 Content-Type: application/json
 
@@ -1020,32 +1020,32 @@ Content-Type: application/json
 
 ### GU-23: Front desk may not delete an ID
 # expect: 403 Auth.Forbidden
-DELETE http://localhost:5224/api/guests/{{g1.response.body.$.id}}/id-documents/{{d3.response.body.$.id}}
+DELETE {{host}}/api/guests/{{g1.response.body.$.id}}/id-documents/{{d3.response.body.$.id}}
 Authorization: Bearer {{token2}}
 
 ### GU-24: Front desk may not delete a guest
 # expect: 403 Auth.Forbidden
-DELETE http://localhost:5224/api/guests/{{g1.response.body.$.id}}
+DELETE {{host}}/api/guests/{{g1.response.body.$.id}}
 Authorization: Bearer {{token2}}
 
 ### GU-25: Delete the expired passport
 # expect: 204
-DELETE http://localhost:5224/api/guests/{{g1.response.body.$.id}}/id-documents/{{d2.response.body.$.id}}
+DELETE {{host}}/api/guests/{{g1.response.body.$.id}}/id-documents/{{d2.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### GU-26: Delete the third document
 # expect: 204
-DELETE http://localhost:5224/api/guests/{{g1.response.body.$.id}}/id-documents/{{d3.response.body.$.id}}
+DELETE {{host}}/api/guests/{{g1.response.body.$.id}}/id-documents/{{d3.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### GU-27: Delete g1 (no reservations)
 # expect: 204
-DELETE http://localhost:5224/api/guests/{{g1.response.body.$.id}}
+DELETE {{host}}/api/guests/{{g1.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### GU-28: g1 is gone
 # expect: 404 Guest.NotFound
-GET http://localhost:5224/api/guests/{{g1.response.body.$.id}}
+GET {{host}}/api/guests/{{g1.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 
@@ -1063,7 +1063,7 @@ Authorization: Bearer {{token}}
 #   $.roomTypes[1].available = 3
 #   $.roomTypes[2].roomTypeName = "Suite"
 #   $.roomTypes[2].available = 1
-GET http://localhost:5224/api/availability?propertyId=1&checkIn=2028-05-01&checkOut=2028-05-08
+GET {{host}}/api/availability?propertyId=1&checkIn=2028-05-01&checkOut=2028-05-08
 Authorization: Bearer {{token}}
 
 ### AV-02: With prices (Room Only, 7 nights)
@@ -1071,50 +1071,50 @@ Authorization: Bearer {{token}}
 #   $.roomTypes[0].quote.total = 9450
 #   $.roomTypes[1].quote.total = 15750
 #   $.roomTypes[2].quote.total = 31500
-GET http://localhost:5224/api/availability?propertyId=1&checkIn=2028-05-01&checkOut=2028-05-08&ratePlanId=1
+GET {{host}}/api/availability?propertyId=1&checkIn=2028-05-01&checkOut=2028-05-08&ratePlanId=1
 Authorization: Bearer {{token}}
 
 ### AV-03: 3 adults: only the Suite
 # expect: 200
 #   $.roomTypes has 1 items
 #   $.roomTypes[0].roomTypeName = "Suite"
-GET http://localhost:5224/api/availability?propertyId=1&checkIn=2028-05-01&checkOut=2028-05-04&adults=3
+GET {{host}}/api/availability?propertyId=1&checkIn=2028-05-01&checkOut=2028-05-04&adults=3
 Authorization: Bearer {{token}}
 
 ### AV-04: 3 children: nothing fits
 # expect: 200
 #   $.roomTypes has 0 items
-GET http://localhost:5224/api/availability?propertyId=1&checkIn=2028-05-01&checkOut=2028-05-04&children=3
+GET {{host}}/api/availability?propertyId=1&checkIn=2028-05-01&checkOut=2028-05-04&children=3
 Authorization: Bearer {{token}}
 
 ### AV-05: Dates the wrong way round
 # expect: 400 Stay.InvalidDates
-GET http://localhost:5224/api/availability?propertyId=1&checkIn=2028-05-05&checkOut=2028-05-01
+GET {{host}}/api/availability?propertyId=1&checkIn=2028-05-05&checkOut=2028-05-01
 Authorization: Bearer {{token}}
 
 ### AV-06: Missing dates
 # expect: 400 Stay.InvalidDates
-GET http://localhost:5224/api/availability?propertyId=1
+GET {{host}}/api/availability?propertyId=1
 Authorization: Bearer {{token}}
 
 ### AV-07: Zero adults
 # expect: 400 Availability.InvalidGuests
-GET http://localhost:5224/api/availability?propertyId=1&checkIn=2028-05-01&checkOut=2028-05-04&adults=0
+GET {{host}}/api/availability?propertyId=1&checkIn=2028-05-01&checkOut=2028-05-04&adults=0
 Authorization: Bearer {{token}}
 
 ### AV-08: Property that does not exist
 # expect: 404 Property.NotFound
-GET http://localhost:5224/api/availability?propertyId=99999&checkIn=2028-05-01&checkOut=2028-05-04
+GET {{host}}/api/availability?propertyId=99999&checkIn=2028-05-01&checkOut=2028-05-04
 Authorization: Bearer {{token}}
 
 ### AV-09: Rate plan that does not exist
 # expect: 404 RatePlan.NotFound
-GET http://localhost:5224/api/availability?propertyId=1&checkIn=2028-05-01&checkOut=2028-05-04&ratePlanId=99999
+GET {{host}}/api/availability?propertyId=1&checkIn=2028-05-01&checkOut=2028-05-04&ratePlanId=99999
 Authorization: Bearer {{token}}
 
 ### AV-10: Rate plan not valid in 2031
 # expect: 400 RatePlan.NotValidForDates
-GET http://localhost:5224/api/availability?propertyId=1&checkIn=2031-05-01&checkOut=2031-05-04&ratePlanId=1
+GET {{host}}/api/availability?propertyId=1&checkIn=2031-05-01&checkOut=2031-05-04&ratePlanId=1
 Authorization: Bearer {{token}}
 
 ### AV-11: Free Standard rooms: 101 to 104, all ready
@@ -1122,23 +1122,23 @@ Authorization: Bearer {{token}}
 #   $ has 4 items
 #   $[0].roomNo = "101"
 #   $[0].readyNow = true
-GET http://localhost:5224/api/availability/rooms?propertyId=1&roomTypeId=1&checkIn=2028-05-01&checkOut=2028-05-08
+GET {{host}}/api/availability/rooms?propertyId=1&roomTypeId=1&checkIn=2028-05-01&checkOut=2028-05-08
 Authorization: Bearer {{token}}
 
 ### AV-12: Free rooms: room type that does not exist
 # expect: 404 RoomType.NotFound
-GET http://localhost:5224/api/availability/rooms?propertyId=1&roomTypeId=99999&checkIn=2028-05-01&checkOut=2028-05-08
+GET {{host}}/api/availability/rooms?propertyId=1&roomTypeId=99999&checkIn=2028-05-01&checkOut=2028-05-08
 Authorization: Bearer {{token}}
 
 ### AV-13: Free rooms: property that does not exist
 # expect: 404 Property.NotFound
-GET http://localhost:5224/api/availability/rooms?propertyId=99999&roomTypeId=1&checkIn=2028-05-01&checkOut=2028-05-08
+GET {{host}}/api/availability/rooms?propertyId=99999&roomTypeId=1&checkIn=2028-05-01&checkOut=2028-05-08
 Authorization: Bearer {{token}}
 
 ### AV-14: Book 2 Standard rooms, 1 to 4 May
 # expect: 201
 # @name avBook
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1148,27 +1148,27 @@ Content-Type: application/json
 # expect: 200
 #   $.roomTypes[0].reserved = 2
 #   $.roomTypes[0].available = 2
-GET http://localhost:5224/api/availability?propertyId=1&checkIn=2028-05-02&checkOut=2028-05-03
+GET {{host}}/api/availability?propertyId=1&checkIn=2028-05-02&checkOut=2028-05-03
 Authorization: Bearer {{token}}
 
 ### AV-16: 4 to 5 May (the stay ends that morning): nothing reserved
 # expect: 200
 #   $.roomTypes[0].reserved = 0
 #   $.roomTypes[0].available = 4
-GET http://localhost:5224/api/availability?propertyId=1&checkIn=2028-05-04&checkOut=2028-05-05
+GET {{host}}/api/availability?propertyId=1&checkIn=2028-05-04&checkOut=2028-05-05
 Authorization: Bearer {{token}}
 
 ### AV-17: Cancel the booking
 # expect: 200
 #   $.status = "Cancelled"
-POST http://localhost:5224/api/reservations/{{avBook.response.body.$.id}}/cancel
+POST {{host}}/api/reservations/{{avBook.response.body.$.id}}/cancel
 Authorization: Bearer {{token}}
 
 ### AV-18: 2 to 3 May again: all 4 free
 # expect: 200
 #   $.roomTypes[0].reserved = 0
 #   $.roomTypes[0].available = 4
-GET http://localhost:5224/api/availability?propertyId=1&checkIn=2028-05-02&checkOut=2028-05-03
+GET {{host}}/api/availability?propertyId=1&checkIn=2028-05-02&checkOut=2028-05-03
 Authorization: Bearer {{token}}
 
 
@@ -1183,7 +1183,7 @@ Authorization: Bearer {{token}}
 #   $.nights = 3
 #   header:location is present
 # @name createRes
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1194,7 +1194,7 @@ Content-Type: application/json
 #   $.reservationNo is present
 #   $.items has 3 items
 #   $.guestName = "Abebe Kebede"
-GET http://localhost:5224/api/reservations/{{createRes.response.body.$.id}}
+GET {{host}}/api/reservations/{{createRes.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### RS-03: Availability 10 to 11 March: Standard 2 reserved, Deluxe 1 reserved
@@ -1203,12 +1203,12 @@ Authorization: Bearer {{token}}
 #   $.roomTypes[0].available = 2
 #   $.roomTypes[1].reserved = 1
 #   $.roomTypes[1].available = 2
-GET http://localhost:5224/api/availability?propertyId=1&checkIn=2028-03-10&checkOut=2028-03-11
+GET {{host}}/api/availability?propertyId=1&checkIn=2028-03-10&checkOut=2028-03-11
 Authorization: Bearer {{token}}
 
 ### RS-04: Book the last 2 Standard rooms (online)
 # expect: 201
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1216,7 +1216,7 @@ Content-Type: application/json
 
 ### RS-05: One more Standard room
 # expect: 409 Reservation.NoAvailability
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1224,7 +1224,7 @@ Content-Type: application/json
 
 ### RS-06: Back to back: a Standard room from 13 March
 # expect: 201
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1234,7 +1234,7 @@ Content-Type: application/json
 # expect: 201
 #   $.totalAmount = 15000
 # @name suite1
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1242,7 +1242,7 @@ Content-Type: application/json
 
 ### RS-08: The Suite again
 # expect: 409 Reservation.NoAvailability
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1251,17 +1251,17 @@ Content-Type: application/json
 ### RS-09: Cancel the first Suite booking
 # expect: 200
 #   $.status = "Cancelled"
-POST http://localhost:5224/api/reservations/{{suite1.response.body.$.id}}/cancel
+POST {{host}}/api/reservations/{{suite1.response.body.$.id}}/cancel
 Authorization: Bearer {{token}}
 
 ### RS-10: Cancel it again
 # expect: 409 Reservation.CannotCancel
-POST http://localhost:5224/api/reservations/{{suite1.response.body.$.id}}/cancel
+POST {{host}}/api/reservations/{{suite1.response.body.$.id}}/cancel
 Authorization: Bearer {{token}}
 
 ### RS-11: The Suite is free again
 # expect: 201
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1271,7 +1271,7 @@ Content-Type: application/json
 # expect: 201
 #   $.items[0].nightlyRate = 4500
 #   $.totalAmount = 31500
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1279,7 +1279,7 @@ Content-Type: application/json
 
 ### RS-13: Walk-in with a future date
 # expect: 400 Reservation.WalkInMustBeToday
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1287,7 +1287,7 @@ Content-Type: application/json
 
 ### RS-14: Check-in in the past
 # expect: 400 Reservation.CheckInInPast
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1295,7 +1295,7 @@ Content-Type: application/json
 
 ### RS-15: Unknown source
 # expect: 400 Reservation.InvalidSource
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1303,7 +1303,7 @@ Content-Type: application/json
 
 ### RS-16: No items
 # expect: 400 Validation.Failed
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1311,7 +1311,7 @@ Content-Type: application/json
 
 ### RS-17: Quantity 0
 # expect: 400 Validation.Failed
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1319,7 +1319,7 @@ Content-Type: application/json
 
 ### RS-18: Check-out before check-in
 # expect: 400 Stay.InvalidDates
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1327,7 +1327,7 @@ Content-Type: application/json
 
 ### RS-19: Rate plan not valid for the dates
 # expect: 400 RatePlan.NotValidForDates
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1335,7 +1335,7 @@ Content-Type: application/json
 
 ### RS-20: Guest that does not exist
 # expect: 404 Guest.NotFound
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1343,7 +1343,7 @@ Content-Type: application/json
 
 ### RS-21: Room type that does not exist
 # expect: 400 Reservation.UnknownRoomType
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1351,7 +1351,7 @@ Content-Type: application/json
 
 ### RS-22: Rate plan that does not exist
 # expect: 400 Reservation.UnknownRatePlan
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1359,7 +1359,7 @@ Content-Type: application/json
 
 ### RS-23: Property that does not exist
 # expect: 404 Property.NotFound
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1368,74 +1368,74 @@ Content-Type: application/json
 ### RS-24: List the hotel: 7 reservations so far
 # expect: 200
 #   $.total = 7
-GET http://localhost:5224/api/reservations?propertyId=1
+GET {{host}}/api/reservations?propertyId=1
 Authorization: Bearer {{token}}
 
 ### RS-25: Only cancelled ones (the May booking and the first Suite)
 # expect: 200
 #   $.total = 2
-GET http://localhost:5224/api/reservations?status=cancelled
+GET {{host}}/api/reservations?status=cancelled
 Authorization: Bearer {{token}}
 
 ### RS-26: Unknown status
 # expect: 400 Reservation.InvalidStatus
-GET http://localhost:5224/api/reservations?status=banana
+GET {{host}}/api/reservations?status=banana
 Authorization: Bearer {{token}}
 
 ### RS-27: Search by number
 # expect: 200
 #   $.total = 7
-GET http://localhost:5224/api/reservations?q=RES-
+GET {{host}}/api/reservations?q=RES-
 Authorization: Bearer {{token}}
 
 ### RS-28: Search by guest name
 # expect: 200
 #   $.total = 7
-GET http://localhost:5224/api/reservations?q=kebede
+GET {{host}}/api/reservations?q=kebede
 Authorization: Bearer {{token}}
 
 ### RS-29: Arriving in March 2028
 # expect: 200
 #   $.total = 6
-GET http://localhost:5224/api/reservations?arrivingFrom=2028-03-01&arrivingTo=2028-03-31
+GET {{host}}/api/reservations?arrivingFrom=2028-03-01&arrivingTo=2028-03-31
 Authorization: Bearer {{token}}
 
 ### RS-30: Paging: 2 per page
 # expect: 200
 #   $.items has 2 items
 #   $.total = 7
-GET http://localhost:5224/api/reservations?page=1&pageSize=2
+GET {{host}}/api/reservations?page=1&pageSize=2
 Authorization: Bearer {{token}}
 
 ### RS-31: Filter by guest
 # expect: 200
 #   $.total = 7
-GET http://localhost:5224/api/reservations?guestId={{guestA.response.body.$.id}}
+GET {{host}}/api/reservations?guestId={{guestA.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### RS-32: Reservation that does not exist
 # expect: 404 Reservation.NotFound
-GET http://localhost:5224/api/reservations/99999
+GET {{host}}/api/reservations/99999
 Authorization: Bearer {{token}}
 
 ### RS-33: No token
 # expect: 401 Auth.Unauthorized
-GET http://localhost:5224/api/reservations
+GET {{host}}/api/reservations
 
 ### RS-34: Delete a rate plan that bookings use
 # expect: 409 RatePlan.InUse
-DELETE http://localhost:5224/api/rate-plans/1
+DELETE {{host}}/api/rate-plans/1
 Authorization: Bearer {{token}}
 
 ### RS-35: Delete a guest who has reservations
 # expect: 409 Guest.HasReservations
-DELETE http://localhost:5224/api/guests/{{guestA.response.body.$.id}}
+DELETE {{host}}/api/guests/{{guestA.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### RS-36: Front desk books a Standard room (allowed)
 # expect: 201
 # @name fdBook
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token2}}
 Content-Type: application/json
 
@@ -1444,7 +1444,7 @@ Content-Type: application/json
 ### RS-37: Front desk cancels it (allowed)
 # expect: 200
 #   $.status = "Cancelled"
-POST http://localhost:5224/api/reservations/{{fdBook.response.body.$.id}}/cancel
+POST {{host}}/api/reservations/{{fdBook.response.body.$.id}}/cancel
 Authorization: Bearer {{token2}}
 
 
@@ -1454,7 +1454,7 @@ Authorization: Bearer {{token2}}
 # expect: 201
 #   $.totalAmount = 6000
 # @name bookA
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1468,7 +1468,7 @@ Content-Type: application/json
 #   $.stays[1].roomNo = "102"
 #   $.stays[0].balance = 3000
 # @name checkinA
-POST http://localhost:5224/api/reservations/{{bookA.response.body.$.id}}/check-in
+POST {{host}}/api/reservations/{{bookA.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1478,20 +1478,20 @@ Content-Type: application/json
 # expect: 200
 #   $.Clean = 6
 #   $.Occupied = 2
-GET http://localhost:5224/api/rooms/summary
+GET {{host}}/api/rooms/summary
 Authorization: Bearer {{token}}
 
 ### CI-04: The occupied rooms
 # expect: 200
 #   $ has 2 items
-GET http://localhost:5224/api/rooms?status=Occupied
+GET {{host}}/api/rooms?status=Occupied
 Authorization: Bearer {{token}}
 
 ### CI-05: Who is in the hotel
 # expect: 200
 #   $.total = 2
 #   $.items[0].balance = 3000
-GET http://localhost:5224/api/stays?propertyId=1&status=CheckedIn
+GET {{host}}/api/stays?propertyId=1&status=CheckedIn
 Authorization: Bearer {{token}}
 
 ### CI-06: One stay in detail
@@ -1499,19 +1499,19 @@ Authorization: Bearer {{token}}
 #   $.idNumberMasked = "********6655"
 #   $.idVerifiedBy = "Hotel Manager"
 #   $.payAtCheckout = true
-GET http://localhost:5224/api/stays/{{checkinA.response.body.$.stays[0].id}}
+GET {{host}}/api/stays/{{checkinA.response.body.$.stays[0].id}}
 Authorization: Bearer {{token}}
 
 ### CI-07: The reservation is CheckedIn and shows its rooms
 # expect: 200
 #   $.status = "CheckedIn"
 #   $.items[0].roomNo = "101"
-GET http://localhost:5224/api/reservations/{{bookA.response.body.$.id}}
+GET {{host}}/api/reservations/{{bookA.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### CI-08: Check in the same reservation again
 # expect: 409 Reservation.InvalidStatus
-POST http://localhost:5224/api/reservations/{{bookA.response.body.$.id}}/check-in
+POST {{host}}/api/reservations/{{bookA.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1521,14 +1521,14 @@ Content-Type: application/json
 # expect: 200
 #   $.roomTypes[0].reserved = 2
 #   $.roomTypes[0].available = 2
-GET http://localhost:5224/api/availability?propertyId=1&checkIn={{today}}&checkOut={{tomorrow}}
+GET {{host}}/api/availability?propertyId=1&checkIn={{today}}&checkOut={{tomorrow}}
 Authorization: Bearer {{token}}
 
 ### CI-10: A walk-in guest books for tonight
 # expect: 201
 #   $.source = "WalkIn"
 # @name walkin
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1538,7 +1538,7 @@ Content-Type: application/json
 # expect: 200
 #   $.stays[0].roomNo = "103"
 #   $.stays[0].balance = 1500
-POST http://localhost:5224/api/reservations/{{walkin.response.body.$.id}}/check-in
+POST {{host}}/api/reservations/{{walkin.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1548,7 +1548,7 @@ Content-Type: application/json
 # expect: 201
 #   $.totalAmount = 2500
 # @name bookB
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1557,7 +1557,7 @@ Content-Type: application/json
 ### CI-13: Front desk checks them in and chooses room 203 (id 7)
 # expect: 200
 #   $.stays[0].roomNo = "203"
-POST http://localhost:5224/api/reservations/{{bookB.response.body.$.id}}/check-in
+POST {{host}}/api/reservations/{{bookB.response.body.$.id}}/check-in
 Authorization: Bearer {{token2}}
 Content-Type: application/json
 
@@ -1566,7 +1566,7 @@ Content-Type: application/json
 ### CI-14: Add a second guest
 # expect: 201
 # @name guest2
-POST http://localhost:5224/api/guests
+POST {{host}}/api/guests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1575,7 +1575,7 @@ Content-Type: application/json
 ### CI-15: Book a Standard room for the second guest
 # expect: 201
 # @name bookC
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1583,7 +1583,7 @@ Content-Type: application/json
 
 ### CI-16: Unknown ID type
 # expect: 400 CheckIn.InvalidIdType
-POST http://localhost:5224/api/reservations/{{bookC.response.body.$.id}}/check-in
+POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1591,7 +1591,7 @@ Content-Type: application/json
 
 ### CI-17: Expired ID
 # expect: 400 CheckIn.IdExpired
-POST http://localhost:5224/api/reservations/{{bookC.response.body.$.id}}/check-in
+POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1599,7 +1599,7 @@ Content-Type: application/json
 
 ### CI-18: An ID that belongs to the first guest
 # expect: 409 IdDocument.BelongsToOtherGuest
-POST http://localhost:5224/api/reservations/{{bookC.response.body.$.id}}/check-in
+POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1607,7 +1607,7 @@ Content-Type: application/json
 
 ### CI-19: Choose an occupied room (101)
 # expect: 409 Room.NotClean
-POST http://localhost:5224/api/reservations/{{bookC.response.body.$.id}}/check-in
+POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1615,7 +1615,7 @@ Content-Type: application/json
 
 ### CI-20: Choose the Suite room for a Standard booking
 # expect: 400 CheckIn.InvalidRoom
-POST http://localhost:5224/api/reservations/{{bookC.response.body.$.id}}/check-in
+POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1623,7 +1623,7 @@ Content-Type: application/json
 
 ### CI-21: An item that is not in this reservation
 # expect: 400 CheckIn.ItemNotInReservation
-POST http://localhost:5224/api/reservations/{{bookC.response.body.$.id}}/check-in
+POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1631,7 +1631,7 @@ Content-Type: application/json
 
 ### CI-22: The same item listed twice
 # expect: 400 CheckIn.DuplicateRoomChoice
-POST http://localhost:5224/api/reservations/{{bookC.response.body.$.id}}/check-in
+POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1639,7 +1639,7 @@ Content-Type: application/json
 
 ### CI-23: Mark room 104 (id 4), the last free Standard room, Dirty
 # expect: 200
-PATCH http://localhost:5224/api/rooms/4/status
+PATCH {{host}}/api/rooms/4/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1647,7 +1647,7 @@ Content-Type: application/json
 
 ### CI-24: No clean room
 # expect: 409 CheckIn.NoCleanRoom
-POST http://localhost:5224/api/reservations/{{bookC.response.body.$.id}}/check-in
+POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1655,7 +1655,7 @@ Content-Type: application/json
 
 ### CI-25: Housekeeping finishes: room 104 is Clean
 # expect: 200
-PATCH http://localhost:5224/api/rooms/4/status
+PATCH {{host}}/api/rooms/4/status
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1665,7 +1665,7 @@ Content-Type: application/json
 # expect: 200
 #   $.stays[0].roomNo = "104"
 #   $.stays[0].balance = 1500
-POST http://localhost:5224/api/reservations/{{bookC.response.body.$.id}}/check-in
+POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1674,7 +1674,7 @@ Content-Type: application/json
 ### CI-27: A booking for 2028 (Suite)
 # expect: 201
 # @name future
-POST http://localhost:5224/api/reservations
+POST {{host}}/api/reservations
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1682,7 +1682,7 @@ Content-Type: application/json
 
 ### CI-28: Check in too early
 # expect: 409 CheckIn.TooEarly
-POST http://localhost:5224/api/reservations/{{future.response.body.$.id}}/check-in
+POST {{host}}/api/reservations/{{future.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1690,12 +1690,12 @@ Content-Type: application/json
 
 ### CI-29: Cancel it
 # expect: 200
-POST http://localhost:5224/api/reservations/{{future.response.body.$.id}}/cancel
+POST {{host}}/api/reservations/{{future.response.body.$.id}}/cancel
 Authorization: Bearer {{token}}
 
 ### CI-30: Check in a cancelled reservation
 # expect: 409 Reservation.InvalidStatus
-POST http://localhost:5224/api/reservations/{{future.response.body.$.id}}/check-in
+POST {{host}}/api/reservations/{{future.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1703,7 +1703,7 @@ Content-Type: application/json
 
 ### CI-31: Reservation that does not exist
 # expect: 404 Reservation.NotFound
-POST http://localhost:5224/api/reservations/99999/check-in
+POST {{host}}/api/reservations/99999/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1711,14 +1711,14 @@ Content-Type: application/json
 
 ### CI-32: No token
 # expect: 401 Auth.Unauthorized
-POST http://localhost:5224/api/reservations/1/check-in
+POST {{host}}/api/reservations/1/check-in
 Content-Type: application/json
 
 {"idType": "NationalId", "idNumber": "ET9988776655", "issuingCountry": "Ethiopia"}
 
 ### CI-33: Empty body
 # expect: 400 Validation.Failed
-POST http://localhost:5224/api/reservations/{{bookC.response.body.$.id}}/check-in
+POST {{host}}/api/reservations/{{bookC.response.body.$.id}}/check-in
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1727,14 +1727,14 @@ Content-Type: application/json
 ### CI-34: Final picture: 5 guests in the hotel
 # expect: 200
 #   $.total = 5
-GET http://localhost:5224/api/stays?propertyId=1&status=CheckedIn
+GET {{host}}/api/stays?propertyId=1&status=CheckedIn
 Authorization: Bearer {{token}}
 
 ### CI-35: Rooms by status: 5 occupied, 3 clean
 # expect: 200
 #   $.Occupied = 5
 #   $.Clean = 3
-GET http://localhost:5224/api/rooms/summary
+GET {{host}}/api/rooms/summary
 Authorization: Bearer {{token}}
 
 
@@ -1742,31 +1742,31 @@ Authorization: Bearer {{token}}
 
 ### ST-01: Unknown status
 # expect: 400 Stay.InvalidStatus
-GET http://localhost:5224/api/stays?status=banana
+GET {{host}}/api/stays?status=banana
 Authorization: Bearer {{token}}
 
 ### ST-02: Search by guest name
 # expect: 200
 #   $.total = 1
 #   $.items[0].roomNo = "104"
-GET http://localhost:5224/api/stays?q=Tigist
+GET {{host}}/api/stays?q=Tigist
 Authorization: Bearer {{token}}
 
 ### ST-03: Paging: 2 per page
 # expect: 200
 #   $.items has 2 items
 #   $.total = 5
-GET http://localhost:5224/api/stays?page=1&pageSize=2
+GET {{host}}/api/stays?page=1&pageSize=2
 Authorization: Bearer {{token}}
 
 ### ST-04: Stay that does not exist
 # expect: 404 Stay.NotFound
-GET http://localhost:5224/api/stays/99999
+GET {{host}}/api/stays/99999
 Authorization: Bearer {{token}}
 
 ### ST-05: No token
 # expect: 401 Auth.Unauthorized
-GET http://localhost:5224/api/stays
+GET {{host}}/api/stays
 
 
 ### ===================== FOLIOS AND BILLING (the stay in room 101, balance 3000) =====================
@@ -1775,7 +1775,7 @@ GET http://localhost:5224/api/stays
 # expect: 200
 #   $.total = 1
 # @name find101
-GET http://localhost:5224/api/stays?propertyId=1&status=CheckedIn&q=101
+GET {{host}}/api/stays?propertyId=1&status=CheckedIn&q=101
 Authorization: Bearer {{token}}
 
 ### FO-02: Its folio: one RoomCharge of 3000, nothing paid, still open
@@ -1789,7 +1789,7 @@ Authorization: Bearer {{token}}
 #   $.balance = 3000
 #   $.isPaidInFull = false
 # @name folio101
-GET http://localhost:5224/api/stays/{{find101.response.body.$.items[0].id}}/folio
+GET {{host}}/api/stays/{{find101.response.body.$.items[0].id}}/folio
 Authorization: Bearer {{token}}
 
 ### FO-03: Laundry 250: balance 3250
@@ -1797,7 +1797,7 @@ Authorization: Bearer {{token}}
 #   $.balance = 3250
 #   $.lines[1].type = "ServiceCharge"
 #   $.lines[1].postedBy = "Hotel Manager"
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/charges
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/charges
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1806,7 +1806,7 @@ Content-Type: application/json
 ### FO-04: VAT on the laundry (type Tax): balance 3287.50
 # expect: 200
 #   $.balance = 3287.5
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/charges
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/charges
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1818,7 +1818,7 @@ Content-Type: application/json
 #   $.totalPayments = 1000
 #   $.lines[3].type = "Payment"
 #   $.lines[3].paymentMethod = "Cash"
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/payments
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/payments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1826,7 +1826,7 @@ Content-Type: application/json
 
 ### FO-06: More than the amount due
 # expect: 409 Folio.Overpayment
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/payments
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/payments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1834,7 +1834,7 @@ Content-Type: application/json
 
 ### FO-07: Payment of zero
 # expect: 400 Validation.Failed
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/payments
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/payments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1842,7 +1842,7 @@ Content-Type: application/json
 
 ### FO-08: Negative payment
 # expect: 400 Validation.Failed
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/payments
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/payments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1850,7 +1850,7 @@ Content-Type: application/json
 
 ### FO-09: Unknown payment method
 # expect: 400 Folio.InvalidPaymentMethod
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/payments
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/payments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1858,7 +1858,7 @@ Content-Type: application/json
 
 ### FO-10: Three decimal places
 # expect: 400 Folio.TooManyDecimals
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/payments
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/payments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1866,7 +1866,7 @@ Content-Type: application/json
 
 ### FO-11: Charge with no description
 # expect: 400 Validation.Failed
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/charges
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/charges
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1874,7 +1874,7 @@ Content-Type: application/json
 
 ### FO-12: Charge of zero
 # expect: 400 Validation.Failed
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/charges
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/charges
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1882,7 +1882,7 @@ Content-Type: application/json
 
 ### FO-13: Charge with type Payment
 # expect: 400 Folio.InvalidChargeType
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/charges
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/charges
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1890,7 +1890,7 @@ Content-Type: application/json
 
 ### FO-14: Front desk may not adjust
 # expect: 403 Auth.Forbidden
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/adjustments
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/adjustments
 Authorization: Bearer {{token2}}
 Content-Type: application/json
 
@@ -1901,7 +1901,7 @@ Content-Type: application/json
 #   $.balance = 2000
 #   $.lines[4].type = "Adjustment"
 #   $.lines[4].amount = -287.5
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/adjustments
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/adjustments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1909,7 +1909,7 @@ Content-Type: application/json
 
 ### FO-16: An adjustment that would make the balance negative
 # expect: 409 Folio.NegativeBalance
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/adjustments
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/adjustments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1917,7 +1917,7 @@ Content-Type: application/json
 
 ### FO-17: Adjustment of zero
 # expect: 400 Folio.ZeroAdjustment
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/adjustments
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/adjustments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1925,7 +1925,7 @@ Content-Type: application/json
 
 ### FO-18: Adjustment with no reason
 # expect: 400 Validation.Failed
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/adjustments
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/adjustments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1936,7 +1936,7 @@ Content-Type: application/json
 #   $.balance = 0
 #   $.isPaidInFull = true
 #   $.status = "Open"
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/payments
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/payments
 Authorization: Bearer {{token2}}
 Content-Type: application/json
 
@@ -1944,7 +1944,7 @@ Content-Type: application/json
 
 ### FO-20: Paying again
 # expect: 409 Folio.Overpayment
-POST http://localhost:5224/api/folios/{{folio101.response.body.$.id}}/payments
+POST {{host}}/api/folios/{{folio101.response.body.$.id}}/payments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1955,23 +1955,23 @@ Content-Type: application/json
 #   $.lines has 6 items
 #   $.totalCharges = 3000
 #   $.totalPayments = 3000
-GET http://localhost:5224/api/folios/{{folio101.response.body.$.id}}
+GET {{host}}/api/folios/{{folio101.response.body.$.id}}
 Authorization: Bearer {{token}}
 
 ### FO-22: Room 101 is paid, room 102 still owes 3000
 # expect: 200
 #   $.items[0].balance = 3000
-GET http://localhost:5224/api/stays?propertyId=1&status=CheckedIn&q=102
+GET {{host}}/api/stays?propertyId=1&status=CheckedIn&q=102
 Authorization: Bearer {{token}}
 
 ### FO-23: Folio that does not exist (read)
 # expect: 404 Folio.NotFound
-GET http://localhost:5224/api/folios/99999
+GET {{host}}/api/folios/99999
 Authorization: Bearer {{token}}
 
 ### FO-24: Folio that does not exist (payment)
 # expect: 404 Folio.NotFound
-POST http://localhost:5224/api/folios/99999/payments
+POST {{host}}/api/folios/99999/payments
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -1979,12 +1979,334 @@ Content-Type: application/json
 
 ### FO-25: Stay that has no folio
 # expect: 404 Folio.NotFound
-GET http://localhost:5224/api/stays/99999/folio
+GET {{host}}/api/stays/99999/folio
 Authorization: Bearer {{token}}
 
 ### FO-26: No token
 # expect: 401 Auth.Unauthorized
-GET http://localhost:5224/api/folios/{{folio101.response.body.$.id}}
+GET {{host}}/api/folios/{{folio101.response.body.$.id}}
+
+
+### ===================== CHECK-OUT AND PAYMENT (part 10) =====================
+
+### CO-01: Find the stay in room 102 (balance 3000)
+# expect: 200
+#   $.total = 1
+# @name find102
+GET {{host}}/api/stays?propertyId=1&status=CheckedIn&q=102
+Authorization: Bearer {{token}}
+
+### CO-02: Final bill for room 102: 3000 due, check-out possible
+# expect: 200
+#   $.stayStatus = "CheckedIn"
+#   $.amountDue = 3000
+#   $.canCheckOut = true
+#   $.bill.balance = 3000
+#   $.bill.lines has 1 items
+GET {{host}}/api/stays/{{find102.response.body.$.items[0].id}}/final-bill
+Authorization: Bearer {{token}}
+
+### CO-03: Check out with no payment while 3000 is due
+# expect: 409 CheckOut.BalanceDue
+POST {{host}}/api/stays/{{find102.response.body.$.items[0].id}}/check-out
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### CO-04: A partial payment of 1000 is not enough (nothing is saved)
+# expect: 409 CheckOut.BalanceDue
+POST {{host}}/api/stays/{{find102.response.body.$.items[0].id}}/check-out
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"amount": 1000, "method": "Cash"}
+
+### CO-05: More than the amount due
+# expect: 409 Folio.Overpayment
+POST {{host}}/api/stays/{{find102.response.body.$.items[0].id}}/check-out
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"amount": 3500, "method": "Cash"}
+
+### CO-06: An amount but no payment method
+# expect: 400 CheckOut.PaymentMethodRequired
+POST {{host}}/api/stays/{{find102.response.body.$.items[0].id}}/check-out
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"amount": 3000}
+
+### CO-07: Unknown payment method
+# expect: 400 Folio.InvalidPaymentMethod
+POST {{host}}/api/stays/{{find102.response.body.$.items[0].id}}/check-out
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"amount": 3000, "method": "Seashells"}
+
+### CO-08: Three decimal places
+# expect: 400 Folio.TooManyDecimals
+POST {{host}}/api/stays/{{find102.response.body.$.items[0].id}}/check-out
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"amount": 2999.999, "method": "Cash"}
+
+### CO-09: Amount of zero
+# expect: 400 Validation.Failed
+POST {{host}}/api/stays/{{find102.response.body.$.items[0].id}}/check-out
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"amount": 0, "method": "Cash"}
+
+### CO-10: After all those refusals nothing has changed: still 3000 due, still checked in
+# expect: 200
+#   $.stayStatus = "CheckedIn"
+#   $.amountDue = 3000
+#   $.bill.lines has 1 items
+#   $.bill.status = "Open"
+GET {{host}}/api/stays/{{find102.response.body.$.items[0].id}}/final-bill
+Authorization: Bearer {{token}}
+
+### CO-11: Front desk checks room 102 out and takes 3000 by card
+# expect: 200
+#   $.roomNo = "102"
+#   $.checkedOutAt is present
+#   $.reservationStatus = "CheckedIn"
+#   $.receipt.status = "Closed"
+#   $.receipt.balance = 0
+#   $.receipt.isPaidInFull = true
+#   $.receipt.lines has 2 items
+#   $.receipt.lines[1].type = "Payment"
+#   $.receipt.lines[1].paymentMethod = "Card"
+# @name out102
+POST {{host}}/api/stays/{{find102.response.body.$.items[0].id}}/check-out
+Authorization: Bearer {{token2}}
+Content-Type: application/json
+
+{"amount": 3000, "method": "Card", "note": "Settled at the front desk"}
+
+### CO-12: Room 102 is now Dirty, waiting for housekeeping
+# expect: 200
+#   $.roomNo = "102"
+#   $.status = "Dirty"
+GET {{host}}/api/rooms/2
+Authorization: Bearer {{token}}
+
+### CO-13: The stay is CheckedOut and has a check-out time
+# expect: 200
+#   $.status = "CheckedOut"
+#   $.actualCheckOut is present
+GET {{host}}/api/stays/{{find102.response.body.$.items[0].id}}
+Authorization: Bearer {{token}}
+
+### CO-14: Check out the same stay again
+# expect: 409 CheckOut.NotCheckedIn
+POST {{host}}/api/stays/{{find102.response.body.$.items[0].id}}/check-out
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### CO-15: A closed folio takes no payment
+# expect: 409 Folio.Closed
+POST {{host}}/api/folios/{{out102.response.body.$.receipt.id}}/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"amount": 1, "method": "Cash"}
+
+### CO-16: A closed folio takes no charge
+# expect: 409 Folio.Closed
+POST {{host}}/api/folios/{{out102.response.body.$.receipt.id}}/charges
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"description": "Late minibar", "amount": 50}
+
+### CO-17: The booking is still CheckedIn, because room 101 of the same booking is still occupied
+# expect: 200
+#   $.status = "CheckedIn"
+GET {{host}}/api/reservations/{{bookA.response.body.$.id}}
+Authorization: Bearer {{token}}
+
+### CO-18: Room 101 is already paid in full: check out with an empty body
+# expect: 200
+#   $.roomNo = "101"
+#   $.reservationStatus = "CheckedOut"
+#   $.receipt.status = "Closed"
+#   $.receipt.lines has 6 items
+#   $.receipt.balance = 0
+# @name out101
+POST {{host}}/api/stays/{{find101.response.body.$.items[0].id}}/check-out
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### CO-19: Now the whole booking is CheckedOut
+# expect: 200
+#   $.status = "CheckedOut"
+GET {{host}}/api/reservations/{{bookA.response.body.$.id}}
+Authorization: Bearer {{token}}
+
+### CO-20: The final bill of a checked-out stay: nothing due, no check-out possible
+# expect: 200
+#   $.stayStatus = "CheckedOut"
+#   $.amountDue = 0
+#   $.canCheckOut = false
+GET {{host}}/api/stays/{{find101.response.body.$.items[0].id}}/final-bill
+Authorization: Bearer {{token}}
+
+### CO-21: Rooms by status: 3 occupied, 2 dirty, 3 clean
+# expect: 200
+#   $.Occupied = 3
+#   $.Dirty = 2
+#   $.Clean = 3
+GET {{host}}/api/rooms/summary
+Authorization: Bearer {{token}}
+
+### CO-22: Housekeeping cleans room 101
+# expect: 200
+#   $.status = "Clean"
+PATCH {{host}}/api/rooms/1/status
+Authorization: Bearer {{token2}}
+Content-Type: application/json
+
+{"status": "Clean"}
+
+### CO-23: Housekeeping cleans room 102
+# expect: 200
+#   $.status = "Clean"
+PATCH {{host}}/api/rooms/2/status
+Authorization: Bearer {{token2}}
+Content-Type: application/json
+
+{"status": "Clean"}
+
+### CO-24: Find the stay in room 103 (balance 1500)
+# expect: 200
+#   $.total = 1
+# @name find103
+GET {{host}}/api/stays?propertyId=1&status=CheckedIn&q=103
+Authorization: Bearer {{token}}
+
+### CO-25: Check out with no body at all while 1500 is due
+# expect: 409 CheckOut.BalanceDue
+POST {{host}}/api/stays/{{find103.response.body.$.items[0].id}}/check-out
+Authorization: Bearer {{token}}
+
+### CO-26: Room 103 pays exactly 1500 by bank transfer
+# expect: 200
+#   $.roomNo = "103"
+#   $.reservationStatus = "CheckedOut"
+#   $.receipt.lines has 2 items
+#   $.receipt.balance = 0
+POST {{host}}/api/stays/{{find103.response.body.$.items[0].id}}/check-out
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"amount": 1500, "method": "BankTransfer"}
+
+### CO-27: Find the stay in room 104 (balance 1500)
+# expect: 200
+#   $.total = 1
+# @name find104
+GET {{host}}/api/stays?propertyId=1&status=CheckedIn&q=104
+Authorization: Bearer {{token}}
+
+### CO-28: Room 104 pays 1500 in cash
+# expect: 200
+#   $.roomNo = "104"
+POST {{host}}/api/stays/{{find104.response.body.$.items[0].id}}/check-out
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"amount": 1500, "method": "Cash"}
+
+### CO-29: Find the stay in room 203 (balance 2500)
+# expect: 200
+#   $.total = 1
+# @name find203
+GET {{host}}/api/stays?propertyId=1&status=CheckedIn&q=203
+Authorization: Bearer {{token}}
+
+### CO-30: Room 203 pays 2500 by mobile money
+# expect: 200
+#   $.roomNo = "203"
+POST {{host}}/api/stays/{{find203.response.body.$.items[0].id}}/check-out
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"amount": 2500, "method": "MobileMoney"}
+
+### CO-31: Nobody is checked in any more
+# expect: 200
+#   $.total = 0
+GET {{host}}/api/stays?propertyId=1&status=CheckedIn
+Authorization: Bearer {{token}}
+
+### CO-32: Five stays are checked out
+# expect: 200
+#   $.total = 5
+GET {{host}}/api/stays?propertyId=1&status=CheckedOut
+Authorization: Bearer {{token}}
+
+### CO-33: Rooms by status: 0 occupied, 3 dirty (103, 104, 203), 5 clean
+# expect: 200
+#   $.Occupied = 0
+#   $.Dirty = 3
+#   $.Clean = 5
+GET {{host}}/api/rooms/summary
+Authorization: Bearer {{token}}
+
+### CO-34: Availability for tonight: every Standard room is free again
+# expect: 200
+#   $.roomTypes[0].reserved = 0
+#   $.roomTypes[0].available = 4
+GET {{host}}/api/availability?propertyId=1&checkIn={{today}}&checkOut={{tomorrow}}
+Authorization: Bearer {{token}}
+
+### CO-35: A new guest books a Standard room for tonight
+# expect: 201
+# @name bookD
+POST {{host}}/api/reservations
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"propertyId": 1, "guestId": {{guestA.response.body.$.id}}, "source": "Phone", "checkIn": "{{today}}", "checkOut": "{{tomorrow}}", "items": [{"roomTypeId": 1, "ratePlanId": 1, "quantity": 1}]}
+
+### CO-36: Check in: the cleaned room 101 is used, the dirty ones are skipped
+# expect: 200
+#   $.stays[0].roomNo = "101"
+POST {{host}}/api/reservations/{{bookD.response.body.$.id}}/check-in
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"idType": "NationalId", "idNumber": "ET9988776655", "issuingCountry": "Ethiopia", "expiryDate": "2032-05-01"}
+
+### CO-37: Check-out of a stay that does not exist
+# expect: 404 Stay.NotFound
+POST {{host}}/api/stays/99999/check-out
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### CO-38: Final bill of a stay that does not exist
+# expect: 404 Stay.NotFound
+GET {{host}}/api/stays/99999/final-bill
+Authorization: Bearer {{token}}
+
+### CO-39: Check-out without a token
+# expect: 401 Auth.Unauthorized
+POST {{host}}/api/stays/1/check-out
+Content-Type: application/json
+
+{}
 
 
 ### ===================== MIDDLEWARE AND VALIDATION =====================
@@ -1992,7 +2314,7 @@ GET http://localhost:5224/api/folios/{{folio101.response.body.$.id}}
 ### MW-01: Broken JSON in the body
 # expect: 400 Validation.Failed
 #   $.traceId is present
-POST http://localhost:5224/api/amenities
+POST {{host}}/api/amenities
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -2001,7 +2323,7 @@ Content-Type: application/json
 ### MW-02: A validation error lists the fields
 # expect: 400 Validation.Failed
 #   $.errors is present
-POST http://localhost:5224/api/amenities
+POST {{host}}/api/amenities
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -2010,11 +2332,11 @@ Content-Type: application/json
 ### MW-03: Every answer carries an X-Trace-Id header
 # expect: 200
 #   header:x-trace-id is present
-GET http://localhost:5224/api/amenities
+GET {{host}}/api/amenities
 Authorization: Bearer {{token}}
 
 ### MW-04: An unexpected error becomes clean JSON (development only)
 # expect: 500 Server.Error
 #   $.traceId is present
-GET http://localhost:5224/api/debug/error
+GET {{host}}/api/debug/error
 

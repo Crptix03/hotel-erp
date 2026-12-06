@@ -13,9 +13,9 @@
 # Every request has an "expect" line. A request is OK when the status, the error code and the listed values match.
 
 @host = http://localhost:5224
-@today = 2026-12-05
-@tomorrow = 2026-12-06
-@dayAfter = 2026-12-07
+@today = 2026-12-06
+@tomorrow = 2026-12-07
+@dayAfter = 2026-12-08
 
 
 ### ===================== AUTH: login, tokens and roles =====================
@@ -2307,6 +2307,365 @@ POST {{host}}/api/stays/1/check-out
 Content-Type: application/json
 
 {}
+
+
+### ===================== GUEST REQUESTS (part 11): uses the guest the check-out tests left in room 101 =====================
+
+### GR-01: Find the guest now in room 101
+# expect: 200
+#   $.total = 1
+# @name stay101b
+GET {{host}}/api/stays?propertyId=1&status=CheckedIn&q=101
+Authorization: Bearer {{token}}
+
+### GR-02: Laundry request priced at 250, high priority
+# expect: 201
+#   header:location is present
+#   $.status = "Open"
+#   $.requestType = "Laundry"
+#   $.priority = "High"
+#   $.roomNo = "101"
+#   $.guestName = "Abebe Kebede"
+#   $.charge = 250
+#   $.chargePosted = false
+# @name gr1
+POST {{host}}/api/stays/{{stay101b.response.body.$.items[0].id}}/requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"requestType": "Laundry", "description": "Two shirts and a suit", "priority": "High", "charge": 250}
+
+### GR-03: Housekeeping request: priority defaults to Normal
+# expect: 201
+#   $.priority = "Normal"
+# @name gr2
+POST {{host}}/api/stays/{{stay101b.response.body.$.items[0].id}}/requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"requestType": "Housekeeping", "description": "Extra towels and pillows"}
+
+### GR-04: Urgent maintenance request, no price
+# expect: 201
+#   $.priority = "Urgent"
+# @name gr3
+POST {{host}}/api/stays/{{stay101b.response.body.$.items[0].id}}/requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"requestType": "Maintenance", "description": "Air conditioner not working", "priority": "Urgent"}
+
+### GR-05: Unknown request type
+# expect: 400 GuestRequest.InvalidType
+POST {{host}}/api/stays/{{stay101b.response.body.$.items[0].id}}/requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"requestType": "Pigeon", "description": "Carrier pigeon"}
+
+### GR-06: Unknown priority
+# expect: 400 GuestRequest.InvalidPriority
+POST {{host}}/api/stays/{{stay101b.response.body.$.items[0].id}}/requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"requestType": "Other", "description": "Something", "priority": "Whenever"}
+
+### GR-07: Empty description
+# expect: 400 Validation.Failed
+POST {{host}}/api/stays/{{stay101b.response.body.$.items[0].id}}/requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"requestType": "Other", "description": ""}
+
+### GR-08: Negative charge
+# expect: 400 Validation.Failed
+POST {{host}}/api/stays/{{stay101b.response.body.$.items[0].id}}/requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"requestType": "Other", "description": "Something", "charge": -5}
+
+### GR-09: Charge with three decimal places
+# expect: 400 Folio.TooManyDecimals
+POST {{host}}/api/stays/{{stay101b.response.body.$.items[0].id}}/requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"requestType": "Other", "description": "Something", "charge": 10.123}
+
+### GR-10: Stay that does not exist
+# expect: 404 Stay.NotFound
+POST {{host}}/api/stays/99999/requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"requestType": "Other", "description": "Something"}
+
+### GR-11: A guest who has already left cannot make requests
+# expect: 409 GuestRequest.StayNotCheckedIn
+POST {{host}}/api/stays/{{find101.response.body.$.items[0].id}}/requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"requestType": "Other", "description": "Something"}
+
+### GR-12: List the open requests: urgent first, then high, then normal
+# expect: 200
+#   $.total = 3
+#   $.items[0].priority = "Urgent"
+#   $.items[1].priority = "High"
+#   $.items[2].priority = "Normal"
+GET {{host}}/api/guest-requests?propertyId=1&status=Open
+Authorization: Bearer {{token}}
+
+### GR-13: Filter by type: Laundry
+# expect: 200
+#   $.total = 1
+GET {{host}}/api/guest-requests?requestType=Laundry
+Authorization: Bearer {{token}}
+
+### GR-14: Filter by stay
+# expect: 200
+#   $.total = 3
+GET {{host}}/api/guest-requests?stayId={{stay101b.response.body.$.items[0].id}}
+Authorization: Bearer {{token}}
+
+### GR-15: Search the description
+# expect: 200
+#   $.total = 1
+GET {{host}}/api/guest-requests?q=conditioner
+Authorization: Bearer {{token}}
+
+### GR-16: Unknown status in the filter
+# expect: 400 GuestRequest.InvalidStatus
+GET {{host}}/api/guest-requests?status=banana
+Authorization: Bearer {{token}}
+
+### GR-17: Unknown type in the filter
+# expect: 400 GuestRequest.InvalidType
+GET {{host}}/api/guest-requests?requestType=banana
+Authorization: Bearer {{token}}
+
+### GR-18: Unknown priority in the filter
+# expect: 400 GuestRequest.InvalidPriority
+GET {{host}}/api/guest-requests?priority=banana
+Authorization: Bearer {{token}}
+
+### GR-19: Get one request
+# expect: 200
+#   $.description = "Two shirts and a suit"
+GET {{host}}/api/guest-requests/{{gr1.response.body.$.id}}
+Authorization: Bearer {{token}}
+
+### GR-20: Request that does not exist
+# expect: 404 GuestRequest.NotFound
+GET {{host}}/api/guest-requests/99999
+Authorization: Bearer {{token}}
+
+### GR-21: Assign the laundry to the front desk user (id 2): it becomes InProgress
+# expect: 200
+#   $.status = "InProgress"
+#   $.assignedToName = "Front Desk"
+POST {{host}}/api/guest-requests/{{gr1.response.body.$.id}}/assign
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"userId": 2}
+
+### GR-22: Assign to a staff member who does not exist
+# expect: 400 GuestRequest.UnknownUser
+POST {{host}}/api/guest-requests/{{gr1.response.body.$.id}}/assign
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"userId": 99999}
+
+### GR-23: Assign with user id 0
+# expect: 400 Validation.Failed
+POST {{host}}/api/guest-requests/{{gr1.response.body.$.id}}/assign
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"userId": 0}
+
+### GR-24: Front desk assigns the maintenance request to the manager (allowed)
+# expect: 200
+#   $.status = "InProgress"
+#   $.assignedToName = "Hotel Manager"
+POST {{host}}/api/guest-requests/{{gr3.response.body.$.id}}/assign
+Authorization: Bearer {{token2}}
+Content-Type: application/json
+
+{"userId": 1}
+
+### GR-25: Filter by who it is assigned to
+# expect: 200
+#   $.total = 1
+#   $.items[0].requestType = "Laundry"
+GET {{host}}/api/guest-requests?assignedToId=2
+Authorization: Bearer {{token}}
+
+### GR-26: Complete the laundry: the price of 250 is added to the bill
+# expect: 200
+#   $.status = "Completed"
+#   $.completedAt is present
+#   $.charge = 250
+#   $.chargePosted = true
+POST {{host}}/api/guest-requests/{{gr1.response.body.$.id}}/complete
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### GR-27: The folio has the new line: balance 1750
+# expect: 200
+#   $.lines has 2 items
+#   $.lines[1].type = "ServiceCharge"
+#   $.lines[1].description = "Laundry: Two shirts and a suit"
+#   $.lines[1].postedBy = "Hotel Manager"
+#   $.balance = 1750
+GET {{host}}/api/stays/{{stay101b.response.body.$.items[0].id}}/folio
+Authorization: Bearer {{token}}
+
+### GR-28: Complete it again
+# expect: 409 GuestRequest.Closed
+POST {{host}}/api/guest-requests/{{gr1.response.body.$.id}}/complete
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### GR-29: Assign a completed request
+# expect: 409 GuestRequest.Closed
+POST {{host}}/api/guest-requests/{{gr1.response.body.$.id}}/assign
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"userId": 1}
+
+### GR-30: Cancel a completed request
+# expect: 409 GuestRequest.Closed
+POST {{host}}/api/guest-requests/{{gr1.response.body.$.id}}/cancel
+Authorization: Bearer {{token}}
+
+### GR-31: Complete the towels and set the real price, 100.50
+# expect: 200
+#   $.status = "Completed"
+#   $.charge = 100.5
+#   $.chargePosted = true
+POST {{host}}/api/guest-requests/{{gr2.response.body.$.id}}/complete
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"charge": 100.5}
+
+### GR-32: The folio now has 3 lines: balance 1850.50
+# expect: 200
+#   $.lines has 3 items
+#   $.balance = 1850.5
+GET {{host}}/api/stays/{{stay101b.response.body.$.items[0].id}}/folio
+Authorization: Bearer {{token}}
+
+### GR-33: Complete the maintenance request with an empty body: nothing is charged
+# expect: 200
+#   $.status = "Completed"
+#   $.chargePosted = false
+POST {{host}}/api/guest-requests/{{gr3.response.body.$.id}}/complete
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### GR-34: A wake-up call request
+# expect: 201
+# @name gr4
+POST {{host}}/api/stays/{{stay101b.response.body.$.items[0].id}}/requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"requestType": "Other", "description": "Wake-up call at 6 am"}
+
+### GR-35: Complete it with 3 decimal places
+# expect: 400 Folio.TooManyDecimals
+POST {{host}}/api/guest-requests/{{gr4.response.body.$.id}}/complete
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"charge": 5.555}
+
+### GR-36: Complete it with a negative charge
+# expect: 400 Validation.Failed
+POST {{host}}/api/guest-requests/{{gr4.response.body.$.id}}/complete
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"charge": -5}
+
+### GR-37: Cancel it
+# expect: 200
+#   $.status = "Cancelled"
+POST {{host}}/api/guest-requests/{{gr4.response.body.$.id}}/cancel
+Authorization: Bearer {{token}}
+
+### GR-38: Cancel it again
+# expect: 409 GuestRequest.Closed
+POST {{host}}/api/guest-requests/{{gr4.response.body.$.id}}/cancel
+Authorization: Bearer {{token}}
+
+### GR-39: Complete a cancelled request
+# expect: 409 GuestRequest.Closed
+POST {{host}}/api/guest-requests/{{gr4.response.body.$.id}}/complete
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+### GR-40: Front desk logs a room-service request priced at 600 (allowed)
+# expect: 201
+# @name gr5
+POST {{host}}/api/stays/{{stay101b.response.body.$.items[0].id}}/requests
+Authorization: Bearer {{token2}}
+Content-Type: application/json
+
+{"requestType": "RoomService", "description": "Dinner for two", "charge": 600}
+
+### GR-41: No token: list
+# expect: 401 Auth.Unauthorized
+GET {{host}}/api/guest-requests
+
+### GR-42: No token: create
+# expect: 401 Auth.Unauthorized
+POST {{host}}/api/stays/{{stay101b.response.body.$.items[0].id}}/requests
+Content-Type: application/json
+
+{"requestType": "Other", "description": "Something"}
+
+### GR-43: The guest checks out, paying 1850.50 (a request is still open)
+# expect: 200
+#   $.receipt.lines has 4 items
+#   $.receipt.balance = 0
+POST {{host}}/api/stays/{{stay101b.response.body.$.items[0].id}}/check-out
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"amount": 1850.5, "method": "Cash"}
+
+### GR-44: The open room-service request was cancelled automatically, and not charged
+# expect: 200
+#   $.status = "Cancelled"
+#   $.chargePosted = false
+GET {{host}}/api/guest-requests/{{gr5.response.body.$.id}}
+Authorization: Bearer {{token}}
+
+### GR-45: The guest has left: no new requests
+# expect: 409 GuestRequest.StayNotCheckedIn
+POST {{host}}/api/stays/{{stay101b.response.body.$.items[0].id}}/requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"requestType": "Other", "description": "Something"}
 
 
 ### ===================== MIDDLEWARE AND VALIDATION =====================

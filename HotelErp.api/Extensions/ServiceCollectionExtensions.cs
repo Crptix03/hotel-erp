@@ -28,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IStayService, StayService>();
         services.AddScoped<IFolioService, FolioService>();
         services.AddScoped<ICheckOutService, CheckOutService>();
+        services.AddScoped<IGuestRequestService, GuestRequestService>();
 
         // Login
         services.AddScoped<ITokenService, TokenService>();

@@ -126,8 +126,18 @@ public class CheckOutService : ICheckOutService
             s.ReservationItem.ReservationId == reservation.Id
             && s.Id != stay.Id
             && s.Status == StayStatus.CheckedIn);
+
+        // The guest has left, so requests that are still open can no longer be done (and are not charged)
         if (!othersStillIn)
             reservation.Status = ReservationStatus.CheckedOut;
+
+        // The guest has left, so requests that are still open can no longer be done (and are not charged)
+        var openRequests = await _db.GuestRequests
+            .Where(r => r.StayId == stay.Id
+                     && (r.Status == RequestStatus.Open || r.Status == RequestStatus.InProgress))
+            .ToListAsync();
+        foreach (var openRequest in openRequests)
+            openRequest.Status = RequestStatus.Cancelled;
 
         // 6. save() and commit()
         await _db.SaveChangesAsync();

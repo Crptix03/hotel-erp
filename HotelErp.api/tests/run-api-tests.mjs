@@ -5287,6 +5287,841 @@ const TESTS = [
         "section": null
     },
     {
+        "id": "GR-01",
+        "title": "Find the guest now in room 101",
+        "method": "GET",
+        "path": "/api/stays?propertyId=1&status=CheckedIn&q=101",
+        "auth": "m",
+        "body": null,
+        "name": "stay101b",
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                1
+            ]
+        ],
+        "section": "GUEST REQUESTS (part 11): uses the guest the check-out tests left in room 101"
+    },
+    {
+        "id": "GR-02",
+        "title": "Laundry request priced at 250, high priority",
+        "method": "POST",
+        "path": "/api/stays/{{stay101b.response.body.$.items[0].id}}/requests",
+        "auth": "m",
+        "body": "{\"requestType\": \"Laundry\", \"description\": \"Two shirts and a suit\", \"priority\": \"High\", \"charge\": 250}",
+        "name": "gr1",
+        "status": 201,
+        "code": null,
+        "checks": [
+            [
+                "header:location",
+                "exists",
+                null
+            ],
+            [
+                "$.status",
+                "eq",
+                "Open"
+            ],
+            [
+                "$.requestType",
+                "eq",
+                "Laundry"
+            ],
+            [
+                "$.priority",
+                "eq",
+                "High"
+            ],
+            [
+                "$.roomNo",
+                "eq",
+                "101"
+            ],
+            [
+                "$.guestName",
+                "eq",
+                "Abebe Kebede"
+            ],
+            [
+                "$.charge",
+                "eq",
+                250
+            ],
+            [
+                "$.chargePosted",
+                "eq",
+                false
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-03",
+        "title": "Housekeeping request: priority defaults to Normal",
+        "method": "POST",
+        "path": "/api/stays/{{stay101b.response.body.$.items[0].id}}/requests",
+        "auth": "m",
+        "body": "{\"requestType\": \"Housekeeping\", \"description\": \"Extra towels and pillows\"}",
+        "name": "gr2",
+        "status": 201,
+        "code": null,
+        "checks": [
+            [
+                "$.priority",
+                "eq",
+                "Normal"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-04",
+        "title": "Urgent maintenance request, no price",
+        "method": "POST",
+        "path": "/api/stays/{{stay101b.response.body.$.items[0].id}}/requests",
+        "auth": "m",
+        "body": "{\"requestType\": \"Maintenance\", \"description\": \"Air conditioner not working\", \"priority\": \"Urgent\"}",
+        "name": "gr3",
+        "status": 201,
+        "code": null,
+        "checks": [
+            [
+                "$.priority",
+                "eq",
+                "Urgent"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-05",
+        "title": "Unknown request type",
+        "method": "POST",
+        "path": "/api/stays/{{stay101b.response.body.$.items[0].id}}/requests",
+        "auth": "m",
+        "body": "{\"requestType\": \"Pigeon\", \"description\": \"Carrier pigeon\"}",
+        "name": null,
+        "status": 400,
+        "code": "GuestRequest.InvalidType",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-06",
+        "title": "Unknown priority",
+        "method": "POST",
+        "path": "/api/stays/{{stay101b.response.body.$.items[0].id}}/requests",
+        "auth": "m",
+        "body": "{\"requestType\": \"Other\", \"description\": \"Something\", \"priority\": \"Whenever\"}",
+        "name": null,
+        "status": 400,
+        "code": "GuestRequest.InvalidPriority",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-07",
+        "title": "Empty description",
+        "method": "POST",
+        "path": "/api/stays/{{stay101b.response.body.$.items[0].id}}/requests",
+        "auth": "m",
+        "body": "{\"requestType\": \"Other\", \"description\": \"\"}",
+        "name": null,
+        "status": 400,
+        "code": "Validation.Failed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-08",
+        "title": "Negative charge",
+        "method": "POST",
+        "path": "/api/stays/{{stay101b.response.body.$.items[0].id}}/requests",
+        "auth": "m",
+        "body": "{\"requestType\": \"Other\", \"description\": \"Something\", \"charge\": -5}",
+        "name": null,
+        "status": 400,
+        "code": "Validation.Failed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-09",
+        "title": "Charge with three decimal places",
+        "method": "POST",
+        "path": "/api/stays/{{stay101b.response.body.$.items[0].id}}/requests",
+        "auth": "m",
+        "body": "{\"requestType\": \"Other\", \"description\": \"Something\", \"charge\": 10.123}",
+        "name": null,
+        "status": 400,
+        "code": "Folio.TooManyDecimals",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-10",
+        "title": "Stay that does not exist",
+        "method": "POST",
+        "path": "/api/stays/99999/requests",
+        "auth": "m",
+        "body": "{\"requestType\": \"Other\", \"description\": \"Something\"}",
+        "name": null,
+        "status": 404,
+        "code": "Stay.NotFound",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-11",
+        "title": "A guest who has already left cannot make requests",
+        "method": "POST",
+        "path": "/api/stays/{{find101.response.body.$.items[0].id}}/requests",
+        "auth": "m",
+        "body": "{\"requestType\": \"Other\", \"description\": \"Something\"}",
+        "name": null,
+        "status": 409,
+        "code": "GuestRequest.StayNotCheckedIn",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-12",
+        "title": "List the open requests: urgent first, then high, then normal",
+        "method": "GET",
+        "path": "/api/guest-requests?propertyId=1&status=Open",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                3
+            ],
+            [
+                "$.items[0].priority",
+                "eq",
+                "Urgent"
+            ],
+            [
+                "$.items[1].priority",
+                "eq",
+                "High"
+            ],
+            [
+                "$.items[2].priority",
+                "eq",
+                "Normal"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-13",
+        "title": "Filter by type: Laundry",
+        "method": "GET",
+        "path": "/api/guest-requests?requestType=Laundry",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                1
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-14",
+        "title": "Filter by stay",
+        "method": "GET",
+        "path": "/api/guest-requests?stayId={{stay101b.response.body.$.items[0].id}}",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                3
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-15",
+        "title": "Search the description",
+        "method": "GET",
+        "path": "/api/guest-requests?q=conditioner",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                1
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-16",
+        "title": "Unknown status in the filter",
+        "method": "GET",
+        "path": "/api/guest-requests?status=banana",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 400,
+        "code": "GuestRequest.InvalidStatus",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-17",
+        "title": "Unknown type in the filter",
+        "method": "GET",
+        "path": "/api/guest-requests?requestType=banana",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 400,
+        "code": "GuestRequest.InvalidType",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-18",
+        "title": "Unknown priority in the filter",
+        "method": "GET",
+        "path": "/api/guest-requests?priority=banana",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 400,
+        "code": "GuestRequest.InvalidPriority",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-19",
+        "title": "Get one request",
+        "method": "GET",
+        "path": "/api/guest-requests/{{gr1.response.body.$.id}}",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.description",
+                "eq",
+                "Two shirts and a suit"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-20",
+        "title": "Request that does not exist",
+        "method": "GET",
+        "path": "/api/guest-requests/99999",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 404,
+        "code": "GuestRequest.NotFound",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-21",
+        "title": "Assign the laundry to the front desk user (id 2): it becomes InProgress",
+        "method": "POST",
+        "path": "/api/guest-requests/{{gr1.response.body.$.id}}/assign",
+        "auth": "m",
+        "body": "{\"userId\": 2}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "InProgress"
+            ],
+            [
+                "$.assignedToName",
+                "eq",
+                "Front Desk"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-22",
+        "title": "Assign to a staff member who does not exist",
+        "method": "POST",
+        "path": "/api/guest-requests/{{gr1.response.body.$.id}}/assign",
+        "auth": "m",
+        "body": "{\"userId\": 99999}",
+        "name": null,
+        "status": 400,
+        "code": "GuestRequest.UnknownUser",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-23",
+        "title": "Assign with user id 0",
+        "method": "POST",
+        "path": "/api/guest-requests/{{gr1.response.body.$.id}}/assign",
+        "auth": "m",
+        "body": "{\"userId\": 0}",
+        "name": null,
+        "status": 400,
+        "code": "Validation.Failed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-24",
+        "title": "Front desk assigns the maintenance request to the manager (allowed)",
+        "method": "POST",
+        "path": "/api/guest-requests/{{gr3.response.body.$.id}}/assign",
+        "auth": "f",
+        "body": "{\"userId\": 1}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "InProgress"
+            ],
+            [
+                "$.assignedToName",
+                "eq",
+                "Hotel Manager"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-25",
+        "title": "Filter by who it is assigned to",
+        "method": "GET",
+        "path": "/api/guest-requests?assignedToId=2",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                1
+            ],
+            [
+                "$.items[0].requestType",
+                "eq",
+                "Laundry"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-26",
+        "title": "Complete the laundry: the price of 250 is added to the bill",
+        "method": "POST",
+        "path": "/api/guest-requests/{{gr1.response.body.$.id}}/complete",
+        "auth": "m",
+        "body": "{}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "Completed"
+            ],
+            [
+                "$.completedAt",
+                "exists",
+                null
+            ],
+            [
+                "$.charge",
+                "eq",
+                250
+            ],
+            [
+                "$.chargePosted",
+                "eq",
+                true
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-27",
+        "title": "The folio has the new line: balance 1750",
+        "method": "GET",
+        "path": "/api/stays/{{stay101b.response.body.$.items[0].id}}/folio",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.lines",
+                "len",
+                2
+            ],
+            [
+                "$.lines[1].type",
+                "eq",
+                "ServiceCharge"
+            ],
+            [
+                "$.lines[1].description",
+                "eq",
+                "Laundry: Two shirts and a suit"
+            ],
+            [
+                "$.lines[1].postedBy",
+                "eq",
+                "Hotel Manager"
+            ],
+            [
+                "$.balance",
+                "eq",
+                1750
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-28",
+        "title": "Complete it again",
+        "method": "POST",
+        "path": "/api/guest-requests/{{gr1.response.body.$.id}}/complete",
+        "auth": "m",
+        "body": "{}",
+        "name": null,
+        "status": 409,
+        "code": "GuestRequest.Closed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-29",
+        "title": "Assign a completed request",
+        "method": "POST",
+        "path": "/api/guest-requests/{{gr1.response.body.$.id}}/assign",
+        "auth": "m",
+        "body": "{\"userId\": 1}",
+        "name": null,
+        "status": 409,
+        "code": "GuestRequest.Closed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-30",
+        "title": "Cancel a completed request",
+        "method": "POST",
+        "path": "/api/guest-requests/{{gr1.response.body.$.id}}/cancel",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 409,
+        "code": "GuestRequest.Closed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-31",
+        "title": "Complete the towels and set the real price, 100.50",
+        "method": "POST",
+        "path": "/api/guest-requests/{{gr2.response.body.$.id}}/complete",
+        "auth": "m",
+        "body": "{\"charge\": 100.5}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "Completed"
+            ],
+            [
+                "$.charge",
+                "eq",
+                100.5
+            ],
+            [
+                "$.chargePosted",
+                "eq",
+                true
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-32",
+        "title": "The folio now has 3 lines: balance 1850.50",
+        "method": "GET",
+        "path": "/api/stays/{{stay101b.response.body.$.items[0].id}}/folio",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.lines",
+                "len",
+                3
+            ],
+            [
+                "$.balance",
+                "eq",
+                1850.5
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-33",
+        "title": "Complete the maintenance request with an empty body: nothing is charged",
+        "method": "POST",
+        "path": "/api/guest-requests/{{gr3.response.body.$.id}}/complete",
+        "auth": "m",
+        "body": "{}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "Completed"
+            ],
+            [
+                "$.chargePosted",
+                "eq",
+                false
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-34",
+        "title": "A wake-up call request",
+        "method": "POST",
+        "path": "/api/stays/{{stay101b.response.body.$.items[0].id}}/requests",
+        "auth": "m",
+        "body": "{\"requestType\": \"Other\", \"description\": \"Wake-up call at 6 am\"}",
+        "name": "gr4",
+        "status": 201,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-35",
+        "title": "Complete it with 3 decimal places",
+        "method": "POST",
+        "path": "/api/guest-requests/{{gr4.response.body.$.id}}/complete",
+        "auth": "m",
+        "body": "{\"charge\": 5.555}",
+        "name": null,
+        "status": 400,
+        "code": "Folio.TooManyDecimals",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-36",
+        "title": "Complete it with a negative charge",
+        "method": "POST",
+        "path": "/api/guest-requests/{{gr4.response.body.$.id}}/complete",
+        "auth": "m",
+        "body": "{\"charge\": -5}",
+        "name": null,
+        "status": 400,
+        "code": "Validation.Failed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-37",
+        "title": "Cancel it",
+        "method": "POST",
+        "path": "/api/guest-requests/{{gr4.response.body.$.id}}/cancel",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "Cancelled"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-38",
+        "title": "Cancel it again",
+        "method": "POST",
+        "path": "/api/guest-requests/{{gr4.response.body.$.id}}/cancel",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 409,
+        "code": "GuestRequest.Closed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-39",
+        "title": "Complete a cancelled request",
+        "method": "POST",
+        "path": "/api/guest-requests/{{gr4.response.body.$.id}}/complete",
+        "auth": "m",
+        "body": "{}",
+        "name": null,
+        "status": 409,
+        "code": "GuestRequest.Closed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-40",
+        "title": "Front desk logs a room-service request priced at 600 (allowed)",
+        "method": "POST",
+        "path": "/api/stays/{{stay101b.response.body.$.items[0].id}}/requests",
+        "auth": "f",
+        "body": "{\"requestType\": \"RoomService\", \"description\": \"Dinner for two\", \"charge\": 600}",
+        "name": "gr5",
+        "status": 201,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-41",
+        "title": "No token: list",
+        "method": "GET",
+        "path": "/api/guest-requests",
+        "auth": null,
+        "body": null,
+        "name": null,
+        "status": 401,
+        "code": "Auth.Unauthorized",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-42",
+        "title": "No token: create",
+        "method": "POST",
+        "path": "/api/stays/{{stay101b.response.body.$.items[0].id}}/requests",
+        "auth": null,
+        "body": "{\"requestType\": \"Other\", \"description\": \"Something\"}",
+        "name": null,
+        "status": 401,
+        "code": "Auth.Unauthorized",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "GR-43",
+        "title": "The guest checks out, paying 1850.50 (a request is still open)",
+        "method": "POST",
+        "path": "/api/stays/{{stay101b.response.body.$.items[0].id}}/check-out",
+        "auth": "m",
+        "body": "{\"amount\": 1850.5, \"method\": \"Cash\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.receipt.lines",
+                "len",
+                4
+            ],
+            [
+                "$.receipt.balance",
+                "eq",
+                0
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-44",
+        "title": "The open room-service request was cancelled automatically, and not charged",
+        "method": "GET",
+        "path": "/api/guest-requests/{{gr5.response.body.$.id}}",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "Cancelled"
+            ],
+            [
+                "$.chargePosted",
+                "eq",
+                false
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "GR-45",
+        "title": "The guest has left: no new requests",
+        "method": "POST",
+        "path": "/api/stays/{{stay101b.response.body.$.items[0].id}}/requests",
+        "auth": "m",
+        "body": "{\"requestType\": \"Other\", \"description\": \"Something\"}",
+        "name": null,
+        "status": 409,
+        "code": "GuestRequest.StayNotCheckedIn",
+        "checks": [],
+        "section": null
+    },
+    {
         "id": "MW-01",
         "title": "Broken JSON in the body",
         "method": "POST",

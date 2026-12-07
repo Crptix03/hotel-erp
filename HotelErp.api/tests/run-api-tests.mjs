@@ -1,10 +1,3 @@
-#!/usr/bin/env node
-// HotelErp.Api regression runner (parts 1 to 9). Needs Node 18 or newer and no packages.
-//   node run-api-tests.mjs                      run everything against http://localhost:5224
-//   node run-api-tests.mjs --host http://localhost:5224 --today 2026-12-03
-//   node run-api-tests.mjs --stop               stop at the first failure
-// Start from a fresh database: dotnet ef database drop --force, then dotnet ef database update, then dotnet run.
-
 const TESTS = [
     {
         "id": "AUTH-01",
@@ -3302,6 +3295,559 @@ const TESTS = [
         "section": null
     },
     {
+        "id": "RE-01",
+        "title": "March 2028: 248 room-nights on sale, 25 sold, revenue 65900",
+        "method": "GET",
+        "path": "/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.days",
+                "eq",
+                31
+            ],
+            [
+                "$.rooms",
+                "eq",
+                8
+            ],
+            [
+                "$.daily",
+                "len",
+                31
+            ],
+            [
+                "$.byRoomType",
+                "len",
+                3
+            ],
+            [
+                "$.summary.availableRoomNights",
+                "eq",
+                248
+            ],
+            [
+                "$.summary.occupiedRoomNights",
+                "eq",
+                25
+            ],
+            [
+                "$.summary.occupancyPercent",
+                "eq",
+                10.08
+            ],
+            [
+                "$.summary.roomRevenue",
+                "eq",
+                65900
+            ],
+            [
+                "$.summary.adr",
+                "eq",
+                2636
+            ],
+            [
+                "$.summary.revPar",
+                "eq",
+                265.73
+            ]
+        ],
+        "section": "REPORTS: performance (March 2028, built from the bookings made above)"
+    },
+    {
+        "id": "RE-02",
+        "title": "By room type: Standard",
+        "method": "GET",
+        "path": "/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.byRoomType[0].roomTypeName",
+                "eq",
+                "Standard"
+            ],
+            [
+                "$.byRoomType[0].rooms",
+                "eq",
+                4
+            ],
+            [
+                "$.byRoomType[0].figures.availableRoomNights",
+                "eq",
+                124
+            ],
+            [
+                "$.byRoomType[0].figures.occupiedRoomNights",
+                "eq",
+                14
+            ],
+            [
+                "$.byRoomType[0].figures.occupancyPercent",
+                "eq",
+                11.29
+            ],
+            [
+                "$.byRoomType[0].figures.roomRevenue",
+                "eq",
+                21000
+            ],
+            [
+                "$.byRoomType[0].figures.adr",
+                "eq",
+                1500
+            ],
+            [
+                "$.byRoomType[0].figures.revPar",
+                "eq",
+                169.35
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "RE-03",
+        "title": "By room type: Deluxe",
+        "method": "GET",
+        "path": "/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.byRoomType[1].roomTypeName",
+                "eq",
+                "Deluxe"
+            ],
+            [
+                "$.byRoomType[1].figures.occupiedRoomNights",
+                "eq",
+                3
+            ],
+            [
+                "$.byRoomType[1].figures.occupancyPercent",
+                "eq",
+                3.23
+            ],
+            [
+                "$.byRoomType[1].figures.roomRevenue",
+                "eq",
+                8400
+            ],
+            [
+                "$.byRoomType[1].figures.adr",
+                "eq",
+                2800
+            ],
+            [
+                "$.byRoomType[1].figures.revPar",
+                "eq",
+                90.32
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "RE-04",
+        "title": "By room type: Suite (the cancelled booking is not counted)",
+        "method": "GET",
+        "path": "/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.byRoomType[2].roomTypeName",
+                "eq",
+                "Suite"
+            ],
+            [
+                "$.byRoomType[2].figures.occupiedRoomNights",
+                "eq",
+                8
+            ],
+            [
+                "$.byRoomType[2].figures.occupancyPercent",
+                "eq",
+                25.81
+            ],
+            [
+                "$.byRoomType[2].figures.roomRevenue",
+                "eq",
+                36500
+            ],
+            [
+                "$.byRoomType[2].figures.adr",
+                "eq",
+                4562.5
+            ],
+            [
+                "$.byRoomType[2].figures.revPar",
+                "eq",
+                1177.42
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "RE-05",
+        "title": "Day by day: 10 March (5 rooms sold)",
+        "method": "GET",
+        "path": "/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.daily[9].date",
+                "eq",
+                "2028-03-10"
+            ],
+            [
+                "$.daily[9].availableRooms",
+                "eq",
+                8
+            ],
+            [
+                "$.daily[9].occupiedRooms",
+                "eq",
+                5
+            ],
+            [
+                "$.daily[9].occupancyPercent",
+                "eq",
+                62.5
+            ],
+            [
+                "$.daily[9].roomRevenue",
+                "eq",
+                8800
+            ],
+            [
+                "$.daily[9].adr",
+                "eq",
+                1760
+            ],
+            [
+                "$.daily[9].revPar",
+                "eq",
+                1100
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "RE-06",
+        "title": "Day by day: 11 March (the Suite joins: 6 rooms sold)",
+        "method": "GET",
+        "path": "/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.daily[10].occupiedRooms",
+                "eq",
+                6
+            ],
+            [
+                "$.daily[10].occupancyPercent",
+                "eq",
+                75
+            ],
+            [
+                "$.daily[10].roomRevenue",
+                "eq",
+                13800
+            ],
+            [
+                "$.daily[10].adr",
+                "eq",
+                2300
+            ],
+            [
+                "$.daily[10].revPar",
+                "eq",
+                1725
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "RE-07",
+        "title": "Day by day: 13 March (1 room), 15 March (empty)",
+        "method": "GET",
+        "path": "/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.daily[12].occupiedRooms",
+                "eq",
+                1
+            ],
+            [
+                "$.daily[12].roomRevenue",
+                "eq",
+                1500
+            ],
+            [
+                "$.daily[12].occupancyPercent",
+                "eq",
+                12.5
+            ],
+            [
+                "$.daily[12].revPar",
+                "eq",
+                187.5
+            ],
+            [
+                "$.daily[14].occupiedRooms",
+                "eq",
+                0
+            ],
+            [
+                "$.daily[14].roomRevenue",
+                "eq",
+                0
+            ],
+            [
+                "$.daily[14].adr",
+                "eq",
+                0
+            ],
+            [
+                "$.daily[14].revPar",
+                "eq",
+                0
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "RE-08",
+        "title": "A period with no bookings: everything is zero",
+        "method": "GET",
+        "path": "/api/reports/performance?propertyId=1&from=2029-01-01&to=2029-01-10",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.days",
+                "eq",
+                10
+            ],
+            [
+                "$.summary.availableRoomNights",
+                "eq",
+                80
+            ],
+            [
+                "$.summary.occupiedRoomNights",
+                "eq",
+                0
+            ],
+            [
+                "$.summary.occupancyPercent",
+                "eq",
+                0
+            ],
+            [
+                "$.summary.roomRevenue",
+                "eq",
+                0
+            ],
+            [
+                "$.summary.adr",
+                "eq",
+                0
+            ],
+            [
+                "$.summary.revPar",
+                "eq",
+                0
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "RE-09",
+        "title": "One single day",
+        "method": "GET",
+        "path": "/api/reports/performance?propertyId=1&from=2028-03-10&to=2028-03-10",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.days",
+                "eq",
+                1
+            ],
+            [
+                "$.daily",
+                "len",
+                1
+            ],
+            [
+                "$.summary.occupiedRoomNights",
+                "eq",
+                5
+            ],
+            [
+                "$.summary.roomRevenue",
+                "eq",
+                8800
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "RE-10",
+        "title": "A period that cuts a booking: only the nights inside count (Suite 25 and 26 March)",
+        "method": "GET",
+        "path": "/api/reports/performance?propertyId=1&from=2028-03-25&to=2028-03-31",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.summary.availableRoomNights",
+                "eq",
+                56
+            ],
+            [
+                "$.summary.occupiedRoomNights",
+                "eq",
+                2
+            ],
+            [
+                "$.summary.occupancyPercent",
+                "eq",
+                3.57
+            ],
+            [
+                "$.summary.roomRevenue",
+                "eq",
+                9000
+            ],
+            [
+                "$.summary.adr",
+                "eq",
+                4500
+            ],
+            [
+                "$.summary.revPar",
+                "eq",
+                160.71
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "RE-11",
+        "title": "No dates",
+        "method": "GET",
+        "path": "/api/reports/performance?propertyId=1",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 400,
+        "code": "Report.DatesRequired",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "RE-12",
+        "title": "End before start",
+        "method": "GET",
+        "path": "/api/reports/performance?propertyId=1&from=2028-03-31&to=2028-03-01",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 400,
+        "code": "Report.InvalidRange",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "RE-13",
+        "title": "More than 366 days",
+        "method": "GET",
+        "path": "/api/reports/performance?propertyId=1&from=2028-01-01&to=2029-03-01",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 400,
+        "code": "Report.RangeTooLong",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "RE-14",
+        "title": "Property that does not exist",
+        "method": "GET",
+        "path": "/api/reports/performance?propertyId=99999&from=2028-03-01&to=2028-03-31",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 404,
+        "code": "Property.NotFound",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "RE-15",
+        "title": "Front desk may not see revenue",
+        "method": "GET",
+        "path": "/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31",
+        "auth": "f",
+        "body": null,
+        "name": null,
+        "status": 403,
+        "code": "Auth.Forbidden",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "RE-16",
+        "title": "No token",
+        "method": "GET",
+        "path": "/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31",
+        "auth": null,
+        "body": null,
+        "name": null,
+        "status": 401,
+        "code": "Auth.Unauthorized",
+        "checks": [],
+        "section": null
+    },
+    {
         "id": "CI-01",
         "title": "Book 2 Standard rooms arriving today, 2 nights",
         "method": "POST",
@@ -3990,6 +4536,212 @@ const TESTS = [
         "title": "No token",
         "method": "GET",
         "path": "/api/stays",
+        "auth": null,
+        "body": null,
+        "name": null,
+        "status": 401,
+        "code": "Auth.Unauthorized",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "DS-01",
+        "title": "Today: 4 bookings arrived, 5 rooms in house, nobody leaving",
+        "method": "GET",
+        "path": "/api/reports/day-sheet?propertyId=1&date={{today}}",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.inHouseRooms",
+                "eq",
+                5
+            ],
+            [
+                "$.arrivals",
+                "len",
+                4
+            ],
+            [
+                "$.departures",
+                "len",
+                0
+            ],
+            [
+                "$.arrivals[0].roomTypes",
+                "eq",
+                "2 x Standard"
+            ],
+            [
+                "$.arrivals[0].rooms",
+                "eq",
+                2
+            ],
+            [
+                "$.arrivals[0].nights",
+                "eq",
+                2
+            ],
+            [
+                "$.arrivals[0].status",
+                "eq",
+                "CheckedIn"
+            ],
+            [
+                "$.arrivals[3].guestName",
+                "eq",
+                "Tigist Haile"
+            ]
+        ],
+        "section": "DAY SHEET (arrivals, departures, in house): the 5 guests checked in above"
+    },
+    {
+        "id": "DS-02",
+        "title": "Tomorrow: rooms 103, 104 and 203 leave",
+        "method": "GET",
+        "path": "/api/reports/day-sheet?propertyId=1&date={{tomorrow}}",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.arrivals",
+                "len",
+                0
+            ],
+            [
+                "$.departures",
+                "len",
+                3
+            ],
+            [
+                "$.departures[0].roomNo",
+                "eq",
+                "103"
+            ],
+            [
+                "$.departures[0].balance",
+                "eq",
+                1500
+            ],
+            [
+                "$.departures[1].roomNo",
+                "eq",
+                "104"
+            ],
+            [
+                "$.departures[2].roomNo",
+                "eq",
+                "203"
+            ],
+            [
+                "$.departures[2].balance",
+                "eq",
+                2500
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "DS-03",
+        "title": "The day after: rooms 101 and 102 leave",
+        "method": "GET",
+        "path": "/api/reports/day-sheet?propertyId=1&date={{dayAfter}}",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.departures",
+                "len",
+                2
+            ],
+            [
+                "$.departures[0].roomNo",
+                "eq",
+                "101"
+            ],
+            [
+                "$.departures[0].balance",
+                "eq",
+                3000
+            ],
+            [
+                "$.departures[1].roomNo",
+                "eq",
+                "102"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "DS-04",
+        "title": "No date given: it means today",
+        "method": "GET",
+        "path": "/api/reports/day-sheet?propertyId=1",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.arrivals",
+                "len",
+                4
+            ],
+            [
+                "$.inHouseRooms",
+                "eq",
+                5
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "DS-05",
+        "title": "Front desk may read the day sheet",
+        "method": "GET",
+        "path": "/api/reports/day-sheet?propertyId=1&date={{today}}",
+        "auth": "f",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.inHouseRooms",
+                "eq",
+                5
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "DS-06",
+        "title": "Property that does not exist",
+        "method": "GET",
+        "path": "/api/reports/day-sheet?propertyId=99999",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 404,
+        "code": "Property.NotFound",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "DS-07",
+        "title": "No token",
+        "method": "GET",
+        "path": "/api/reports/day-sheet?propertyId=1&date={{today}}",
         "auth": null,
         "body": null,
         "name": null,

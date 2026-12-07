@@ -1,21 +1,7 @@
-# HotelErp.Api: full regression test pass for parts 1 to 9 (after the services refactor and the middleware step)
-#
-# BEFORE YOU START
-#  1. Start from a fresh database, so every expected number is exact:
-#       dotnet ef database drop --force
-#       dotnet ef database update
-#     then start the API (dotnet run). The seed data is loaded at start-up.
-#  2. Set the 3 date variables below to today, tomorrow and the day after (yyyy-MM-dd).
-#  3. Send the requests from top to bottom. Many depend on earlier ones (# @name captures the answer).
-#
-# FASTER: run-api-tests.mjs runs this whole list for you:  node run-api-tests.mjs
-#
-# Every request has an "expect" line. A request is OK when the status, the error code and the listed values match.
-
 @host = http://localhost:5224
-@today = 2026-12-06
-@tomorrow = 2026-12-07
-@dayAfter = 2026-12-08
+@today = 2026-12-07
+@tomorrow = 2026-12-08
+@dayAfter = 2026-12-09
 
 
 ### ===================== AUTH: login, tokens and roles =====================
@@ -1448,6 +1434,155 @@ POST {{host}}/api/reservations/{{fdBook.response.body.$.id}}/cancel
 Authorization: Bearer {{token2}}
 
 
+### ===================== REPORTS: performance (March 2028, built from the bookings made above) =====================
+
+### RE-01: March 2028: 248 room-nights on sale, 25 sold, revenue 65900
+# expect: 200
+#   $.days = 31
+#   $.rooms = 8
+#   $.daily has 31 items
+#   $.byRoomType has 3 items
+#   $.summary.availableRoomNights = 248
+#   $.summary.occupiedRoomNights = 25
+#   $.summary.occupancyPercent = 10.08
+#   $.summary.roomRevenue = 65900
+#   $.summary.adr = 2636
+#   $.summary.revPar = 265.73
+GET {{host}}/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31
+Authorization: Bearer {{token}}
+
+### RE-02: By room type: Standard
+# expect: 200
+#   $.byRoomType[0].roomTypeName = "Standard"
+#   $.byRoomType[0].rooms = 4
+#   $.byRoomType[0].figures.availableRoomNights = 124
+#   $.byRoomType[0].figures.occupiedRoomNights = 14
+#   $.byRoomType[0].figures.occupancyPercent = 11.29
+#   $.byRoomType[0].figures.roomRevenue = 21000
+#   $.byRoomType[0].figures.adr = 1500
+#   $.byRoomType[0].figures.revPar = 169.35
+GET {{host}}/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31
+Authorization: Bearer {{token}}
+
+### RE-03: By room type: Deluxe
+# expect: 200
+#   $.byRoomType[1].roomTypeName = "Deluxe"
+#   $.byRoomType[1].figures.occupiedRoomNights = 3
+#   $.byRoomType[1].figures.occupancyPercent = 3.23
+#   $.byRoomType[1].figures.roomRevenue = 8400
+#   $.byRoomType[1].figures.adr = 2800
+#   $.byRoomType[1].figures.revPar = 90.32
+GET {{host}}/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31
+Authorization: Bearer {{token}}
+
+### RE-04: By room type: Suite (the cancelled booking is not counted)
+# expect: 200
+#   $.byRoomType[2].roomTypeName = "Suite"
+#   $.byRoomType[2].figures.occupiedRoomNights = 8
+#   $.byRoomType[2].figures.occupancyPercent = 25.81
+#   $.byRoomType[2].figures.roomRevenue = 36500
+#   $.byRoomType[2].figures.adr = 4562.5
+#   $.byRoomType[2].figures.revPar = 1177.42
+GET {{host}}/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31
+Authorization: Bearer {{token}}
+
+### RE-05: Day by day: 10 March (5 rooms sold)
+# expect: 200
+#   $.daily[9].date = "2028-03-10"
+#   $.daily[9].availableRooms = 8
+#   $.daily[9].occupiedRooms = 5
+#   $.daily[9].occupancyPercent = 62.5
+#   $.daily[9].roomRevenue = 8800
+#   $.daily[9].adr = 1760
+#   $.daily[9].revPar = 1100
+GET {{host}}/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31
+Authorization: Bearer {{token}}
+
+### RE-06: Day by day: 11 March (the Suite joins: 6 rooms sold)
+# expect: 200
+#   $.daily[10].occupiedRooms = 6
+#   $.daily[10].occupancyPercent = 75
+#   $.daily[10].roomRevenue = 13800
+#   $.daily[10].adr = 2300
+#   $.daily[10].revPar = 1725
+GET {{host}}/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31
+Authorization: Bearer {{token}}
+
+### RE-07: Day by day: 13 March (1 room), 15 March (empty)
+# expect: 200
+#   $.daily[12].occupiedRooms = 1
+#   $.daily[12].roomRevenue = 1500
+#   $.daily[12].occupancyPercent = 12.5
+#   $.daily[12].revPar = 187.5
+#   $.daily[14].occupiedRooms = 0
+#   $.daily[14].roomRevenue = 0
+#   $.daily[14].adr = 0
+#   $.daily[14].revPar = 0
+GET {{host}}/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31
+Authorization: Bearer {{token}}
+
+### RE-08: A period with no bookings: everything is zero
+# expect: 200
+#   $.days = 10
+#   $.summary.availableRoomNights = 80
+#   $.summary.occupiedRoomNights = 0
+#   $.summary.occupancyPercent = 0
+#   $.summary.roomRevenue = 0
+#   $.summary.adr = 0
+#   $.summary.revPar = 0
+GET {{host}}/api/reports/performance?propertyId=1&from=2029-01-01&to=2029-01-10
+Authorization: Bearer {{token}}
+
+### RE-09: One single day
+# expect: 200
+#   $.days = 1
+#   $.daily has 1 items
+#   $.summary.occupiedRoomNights = 5
+#   $.summary.roomRevenue = 8800
+GET {{host}}/api/reports/performance?propertyId=1&from=2028-03-10&to=2028-03-10
+Authorization: Bearer {{token}}
+
+### RE-10: A period that cuts a booking: only the nights inside count (Suite 25 and 26 March)
+# expect: 200
+#   $.summary.availableRoomNights = 56
+#   $.summary.occupiedRoomNights = 2
+#   $.summary.occupancyPercent = 3.57
+#   $.summary.roomRevenue = 9000
+#   $.summary.adr = 4500
+#   $.summary.revPar = 160.71
+GET {{host}}/api/reports/performance?propertyId=1&from=2028-03-25&to=2028-03-31
+Authorization: Bearer {{token}}
+
+### RE-11: No dates
+# expect: 400 Report.DatesRequired
+GET {{host}}/api/reports/performance?propertyId=1
+Authorization: Bearer {{token}}
+
+### RE-12: End before start
+# expect: 400 Report.InvalidRange
+GET {{host}}/api/reports/performance?propertyId=1&from=2028-03-31&to=2028-03-01
+Authorization: Bearer {{token}}
+
+### RE-13: More than 366 days
+# expect: 400 Report.RangeTooLong
+GET {{host}}/api/reports/performance?propertyId=1&from=2028-01-01&to=2029-03-01
+Authorization: Bearer {{token}}
+
+### RE-14: Property that does not exist
+# expect: 404 Property.NotFound
+GET {{host}}/api/reports/performance?propertyId=99999&from=2028-03-01&to=2028-03-31
+Authorization: Bearer {{token}}
+
+### RE-15: Front desk may not see revenue
+# expect: 403 Auth.Forbidden
+GET {{host}}/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31
+Authorization: Bearer {{token2}}
+
+### RE-16: No token
+# expect: 401 Auth.Unauthorized
+GET {{host}}/api/reports/performance?propertyId=1&from=2028-03-01&to=2028-03-31
+
+
 ### ===================== CHECK-IN (uses today's date; the runner works it out, in the .http file set the 3 variables at the top) =====================
 
 ### CI-01: Book 2 Standard rooms arriving today, 2 nights
@@ -1767,6 +1902,65 @@ Authorization: Bearer {{token}}
 ### ST-05: No token
 # expect: 401 Auth.Unauthorized
 GET {{host}}/api/stays
+
+
+### ===================== DAY SHEET (arrivals, departures, in house): the 5 guests checked in above =====================
+
+### DS-01: Today: 4 bookings arrived, 5 rooms in house, nobody leaving
+# expect: 200
+#   $.inHouseRooms = 5
+#   $.arrivals has 4 items
+#   $.departures has 0 items
+#   $.arrivals[0].roomTypes = "2 x Standard"
+#   $.arrivals[0].rooms = 2
+#   $.arrivals[0].nights = 2
+#   $.arrivals[0].status = "CheckedIn"
+#   $.arrivals[3].guestName = "Tigist Haile"
+GET {{host}}/api/reports/day-sheet?propertyId=1&date={{today}}
+Authorization: Bearer {{token}}
+
+### DS-02: Tomorrow: rooms 103, 104 and 203 leave
+# expect: 200
+#   $.arrivals has 0 items
+#   $.departures has 3 items
+#   $.departures[0].roomNo = "103"
+#   $.departures[0].balance = 1500
+#   $.departures[1].roomNo = "104"
+#   $.departures[2].roomNo = "203"
+#   $.departures[2].balance = 2500
+GET {{host}}/api/reports/day-sheet?propertyId=1&date={{tomorrow}}
+Authorization: Bearer {{token}}
+
+### DS-03: The day after: rooms 101 and 102 leave
+# expect: 200
+#   $.departures has 2 items
+#   $.departures[0].roomNo = "101"
+#   $.departures[0].balance = 3000
+#   $.departures[1].roomNo = "102"
+GET {{host}}/api/reports/day-sheet?propertyId=1&date={{dayAfter}}
+Authorization: Bearer {{token}}
+
+### DS-04: No date given: it means today
+# expect: 200
+#   $.arrivals has 4 items
+#   $.inHouseRooms = 5
+GET {{host}}/api/reports/day-sheet?propertyId=1
+Authorization: Bearer {{token}}
+
+### DS-05: Front desk may read the day sheet
+# expect: 200
+#   $.inHouseRooms = 5
+GET {{host}}/api/reports/day-sheet?propertyId=1&date={{today}}
+Authorization: Bearer {{token2}}
+
+### DS-06: Property that does not exist
+# expect: 404 Property.NotFound
+GET {{host}}/api/reports/day-sheet?propertyId=99999
+Authorization: Bearer {{token}}
+
+### DS-07: No token
+# expect: 401 Auth.Unauthorized
+GET {{host}}/api/reports/day-sheet?propertyId=1&date={{today}}
 
 
 ### ===================== FOLIOS AND BILLING (the stay in room 101, balance 3000) =====================

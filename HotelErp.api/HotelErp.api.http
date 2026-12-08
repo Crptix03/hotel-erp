@@ -1,7 +1,7 @@
 @host = http://localhost:5224
-@today = 2026-12-07
-@tomorrow = 2026-12-08
-@dayAfter = 2026-12-09
+@today = 2026-12-08
+@tomorrow = 2026-12-07
+@dayAfter = 2026-12-06
 
 
 ### ===================== AUTH: login, tokens and roles =====================
@@ -2860,6 +2860,631 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {"requestType": "Other", "description": "Something"}
+
+
+### ===================== USERS AND ROLES (part 13) =====================
+
+### UR-01: The two seeded users, sorted by name
+# expect: 200
+#   $.total = 2
+#   $.items[0].name = "Front Desk"
+#   $.items[0].role = "FrontDesk"
+#   $.items[1].email = "manager@gezana.local"
+GET {{host}}/api/users
+Authorization: Bearer {{token}}
+
+### UR-02: Who am I (manager)
+# expect: 200
+#   $.id = 1
+#   $.name = "Hotel Manager"
+#   $.role = "Manager"
+#   $.isActive = true
+GET {{host}}/api/users/me
+Authorization: Bearer {{token}}
+
+### UR-03: Create a housekeeper (the email is saved in lower case)
+# expect: 201
+#   header:location is present
+#   $.email = "almaz@gezana.local"
+#   $.role = "Housekeeping"
+#   $.isActive = true
+# @name userA
+POST {{host}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "Almaz Tesfaye", "email": "Almaz@Gezana.local", "password": "Clean@1234", "role": "Housekeeping"}
+
+### UR-04: The same email in other letters
+# expect: 409 User.DuplicateEmail
+POST {{host}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "Someone Else", "email": "ALMAZ@gezana.local", "password": "Clean@1234", "role": "FrontDesk"}
+
+### UR-05: Unknown role
+# expect: 400 User.InvalidRole
+POST {{host}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "Chef Dawit", "email": "chef@gezana.local", "password": "Clean@1234", "role": "Chef"}
+
+### UR-06: Password too short
+# expect: 400 Validation.Failed
+POST {{host}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "Short Pass", "email": "short@gezana.local", "password": "abc1", "role": "FrontDesk"}
+
+### UR-07: Password without a digit
+# expect: 400 User.WeakPassword
+POST {{host}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "No Digit", "email": "nodigit@gezana.local", "password": "abcdefgh", "role": "FrontDesk"}
+
+### UR-08: Password without a letter
+# expect: 400 User.WeakPassword
+POST {{host}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "No Letter", "email": "noletter@gezana.local", "password": "12345678", "role": "FrontDesk"}
+
+### UR-09: Email that is not an email
+# expect: 400 Validation.Failed
+POST {{host}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "Bad Email", "email": "not-an-email", "password": "Clean@1234", "role": "FrontDesk"}
+
+### UR-10: Empty name
+# expect: 400 Validation.Failed
+POST {{host}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "", "email": "noname@gezana.local", "password": "Clean@1234", "role": "FrontDesk"}
+
+### UR-11: Front desk may not create users
+# expect: 403 Auth.Forbidden
+POST {{host}}/api/users
+Authorization: Bearer {{token2}}
+Content-Type: application/json
+
+{"name": "Not Allowed", "email": "na@gezana.local", "password": "Clean@1234", "role": "FrontDesk"}
+
+### UR-12: Front desk may not list users
+# expect: 403 Auth.Forbidden
+GET {{host}}/api/users
+Authorization: Bearer {{token2}}
+
+### UR-13: No token
+# expect: 401 Auth.Unauthorized
+GET {{host}}/api/users
+
+### UR-14: Filter by role
+# expect: 200
+#   $.total = 1
+#   $.items[0].name = "Almaz Tesfaye"
+GET {{host}}/api/users?role=Housekeeping
+Authorization: Bearer {{token}}
+
+### UR-15: Filter: inactive users
+# expect: 200
+#   $.total = 0
+GET {{host}}/api/users?isActive=false
+Authorization: Bearer {{token}}
+
+### UR-16: Search by name or email
+# expect: 200
+#   $.total = 1
+GET {{host}}/api/users?q=almaz
+Authorization: Bearer {{token}}
+
+### UR-17: Unknown role in the filter
+# expect: 400 User.InvalidRole
+GET {{host}}/api/users?role=Chef
+Authorization: Bearer {{token}}
+
+### UR-18: Get one user
+# expect: 200
+#   $.email = "almaz@gezana.local"
+GET {{host}}/api/users/{{userA.response.body.$.id}}
+Authorization: Bearer {{token}}
+
+### UR-19: User that does not exist
+# expect: 404 User.NotFound
+GET {{host}}/api/users/99999
+Authorization: Bearer {{token}}
+
+### UR-20: The housekeeper logs in (email typed in capitals)
+# expect: 200
+#   $.role = "Housekeeping"
+#   $.name = "Almaz Tesfaye"
+# @name loginH
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{"email": "ALMAZ@gezana.local", "password": "Clean@1234"}
+
+### UR-21: The housekeeper sees her own profile
+# expect: 200
+#   $.role = "Housekeeping"
+GET {{host}}/api/users/me
+Authorization: Bearer {{loginH.response.body.$.token}}
+
+### UR-22: A housekeeper may not list users
+# expect: 403 Auth.Forbidden
+GET {{host}}/api/users
+Authorization: Bearer {{loginH.response.body.$.token}}
+
+### UR-23: A housekeeper may not read guests
+# expect: 403 Auth.Forbidden
+GET {{host}}/api/guests
+Authorization: Bearer {{loginH.response.body.$.token}}
+
+### UR-24: A housekeeper may not read reservations
+# expect: 403 Auth.Forbidden
+GET {{host}}/api/reservations
+Authorization: Bearer {{loginH.response.body.$.token}}
+
+### UR-25: A housekeeper may not read bills
+# expect: 403 Auth.Forbidden
+GET {{host}}/api/folios/1
+Authorization: Bearer {{loginH.response.body.$.token}}
+
+### UR-26: A housekeeper may not read the stays
+# expect: 403 Auth.Forbidden
+GET {{host}}/api/stays
+Authorization: Bearer {{loginH.response.body.$.token}}
+
+### UR-27: A housekeeper may not read availability and prices
+# expect: 403 Auth.Forbidden
+GET {{host}}/api/availability?propertyId=1&checkIn={{today}}&checkOut={{tomorrow}}
+Authorization: Bearer {{loginH.response.body.$.token}}
+
+### UR-28: A housekeeper may not read the day sheet
+# expect: 403 Auth.Forbidden
+GET {{host}}/api/reports/day-sheet?propertyId=1
+Authorization: Bearer {{loginH.response.body.$.token}}
+
+### UR-29: A housekeeper may see the rooms
+# expect: 200
+#   $ has 8 items
+GET {{host}}/api/rooms?propertyId=1
+Authorization: Bearer {{loginH.response.body.$.token}}
+
+### UR-30: Rooms by status now: 4 dirty, 4 clean
+# expect: 200
+#   $.Dirty = 4
+#   $.Clean = 4
+GET {{host}}/api/rooms/summary
+Authorization: Bearer {{loginH.response.body.$.token}}
+
+### UR-31: The housekeeper cleans room 101
+# expect: 200
+#   $.status = "Clean"
+PATCH {{host}}/api/rooms/1/status
+Authorization: Bearer {{loginH.response.body.$.token}}
+Content-Type: application/json
+
+{"status": "Clean"}
+
+### UR-32: A housekeeper may not put a room out of service
+# expect: 403 Room.StatusNotAllowed
+PATCH {{host}}/api/rooms/4/status
+Authorization: Bearer {{loginH.response.body.$.token}}
+Content-Type: application/json
+
+{"status": "OutOfService"}
+
+### UR-33: Unknown room status
+# expect: 400 Room.InvalidStatus
+PATCH {{host}}/api/rooms/4/status
+Authorization: Bearer {{loginH.response.body.$.token}}
+Content-Type: application/json
+
+{"status": "Sparkling"}
+
+### UR-34: A housekeeper may not log guest requests
+# expect: 403 Auth.Forbidden
+POST {{host}}/api/stays/1/requests
+Authorization: Bearer {{loginH.response.body.$.token}}
+Content-Type: application/json
+
+{"requestType": "Other", "description": "Something"}
+
+### UR-35: A new guest books a Standard room for tonight
+# expect: 201
+# @name bookE
+POST {{host}}/api/reservations
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"propertyId": 1, "guestId": {{guestA.response.body.$.id}}, "source": "Phone", "checkIn": "{{today}}", "checkOut": "{{tomorrow}}", "items": [{"roomTypeId": 1, "ratePlanId": 1, "quantity": 1}]}
+
+### UR-36: Check-in uses the room the housekeeper just cleaned
+# expect: 200
+#   $.stays[0].roomNo = "101"
+POST {{host}}/api/reservations/{{bookE.response.body.$.id}}/check-in
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"idType": "NationalId", "idNumber": "ET9988776655", "issuingCountry": "Ethiopia", "expiryDate": "2032-05-01"}
+
+### UR-37: Find the guest in room 101
+# expect: 200
+#   $.total = 1
+# @name stay101d
+GET {{host}}/api/stays?propertyId=1&status=CheckedIn&q=101
+Authorization: Bearer {{token}}
+
+### UR-38: The manager logs a laundry request priced at 80
+# expect: 201
+# @name grH
+POST {{host}}/api/stays/{{stay101d.response.body.$.items[0].id}}/requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"requestType": "Laundry", "description": "One dress", "charge": 80}
+
+### UR-39: The housekeeper cannot complete a request that is not assigned to her
+# expect: 403 GuestRequest.NotAssignedToYou
+POST {{host}}/api/guest-requests/{{grH.response.body.$.id}}/complete
+Authorization: Bearer {{loginH.response.body.$.token}}
+Content-Type: application/json
+
+{}
+
+### UR-40: The manager assigns it to the housekeeper
+# expect: 200
+#   $.status = "InProgress"
+#   $.assignedToName = "Almaz Tesfaye"
+POST {{host}}/api/guest-requests/{{grH.response.body.$.id}}/assign
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"userId": {{userA.response.body.$.id}}}
+
+### UR-41: A housekeeper may not change the price
+# expect: 403 GuestRequest.PriceNotAllowed
+POST {{host}}/api/guest-requests/{{grH.response.body.$.id}}/complete
+Authorization: Bearer {{loginH.response.body.$.token}}
+Content-Type: application/json
+
+{"charge": 10}
+
+### UR-42: The housekeeper completes it: the set price goes on the bill
+# expect: 200
+#   $.status = "Completed"
+#   $.charge = 80
+#   $.chargePosted = true
+POST {{host}}/api/guest-requests/{{grH.response.body.$.id}}/complete
+Authorization: Bearer {{loginH.response.body.$.token}}
+Content-Type: application/json
+
+{}
+
+### UR-43: The bill shows the 80: balance 1580
+# expect: 200
+#   $.lines has 2 items
+#   $.balance = 1580
+GET {{host}}/api/stays/{{stay101d.response.body.$.items[0].id}}/folio
+Authorization: Bearer {{token}}
+
+### UR-44: The housekeeper lists her own requests
+# expect: 200
+#   $.total = 1
+#   $.items[0].status = "Completed"
+GET {{host}}/api/guest-requests?assignedToId={{userA.response.body.$.id}}
+Authorization: Bearer {{loginH.response.body.$.token}}
+
+### UR-45: The housekeeper may read one request
+# expect: 200
+#   $.description = "One dress"
+GET {{host}}/api/guest-requests/{{grH.response.body.$.id}}
+Authorization: Bearer {{loginH.response.body.$.token}}
+
+### UR-46: A housekeeper may not assign requests
+# expect: 403 Auth.Forbidden
+POST {{host}}/api/guest-requests/{{grH.response.body.$.id}}/assign
+Authorization: Bearer {{loginH.response.body.$.token}}
+Content-Type: application/json
+
+{"userId": 1}
+
+### UR-47: A housekeeper may not cancel requests
+# expect: 403 Auth.Forbidden
+POST {{host}}/api/guest-requests/{{grH.response.body.$.id}}/cancel
+Authorization: Bearer {{loginH.response.body.$.token}}
+
+### UR-48: The manager logs a towels request
+# expect: 201
+# @name grQ
+POST {{host}}/api/stays/{{stay101d.response.body.$.items[0].id}}/requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"requestType": "Housekeeping", "description": "Extra towels"}
+
+### UR-49: The manager assigns it to himself
+# expect: 200
+#   $.assignedToName = "Hotel Manager"
+POST {{host}}/api/guest-requests/{{grQ.response.body.$.id}}/assign
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"userId": 1}
+
+### UR-50: A request assigned to somebody else cannot be completed by the housekeeper
+# expect: 403 GuestRequest.NotAssignedToYou
+POST {{host}}/api/guest-requests/{{grQ.response.body.$.id}}/complete
+Authorization: Bearer {{loginH.response.body.$.token}}
+Content-Type: application/json
+
+{}
+
+### UR-51: The manager changes the housekeeper into a front desk user
+# expect: 200
+#   $.role = "FrontDesk"
+PUT {{host}}/api/users/{{userA.response.body.$.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "Almaz Tesfaye", "email": "almaz@gezana.local", "role": "FrontDesk"}
+
+### UR-52: Her old token is refused, because her role changed
+# expect: 401 Auth.Unauthorized
+GET {{host}}/api/auth/me
+Authorization: Bearer {{loginH.response.body.$.token}}
+
+### UR-53: She logs in again and gets the new role
+# expect: 200
+#   $.role = "FrontDesk"
+# @name loginA2
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{"email": "almaz@gezana.local", "password": "Clean@1234"}
+
+### UR-54: The new token works
+# expect: 200
+#   $.role = "FrontDesk"
+GET {{host}}/api/users/me
+Authorization: Bearer {{loginA2.response.body.$.token}}
+
+### UR-55: Change her email to the manager's
+# expect: 409 User.DuplicateEmail
+PUT {{host}}/api/users/{{userA.response.body.$.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "Almaz Tesfaye", "email": "manager@gezana.local", "role": "FrontDesk"}
+
+### UR-56: Update with an unknown role
+# expect: 400 User.InvalidRole
+PUT {{host}}/api/users/{{userA.response.body.$.id}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "Almaz Tesfaye", "email": "almaz@gezana.local", "role": "Chef"}
+
+### UR-57: Update a user that does not exist
+# expect: 404 User.NotFound
+PUT {{host}}/api/users/99999
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "Nobody", "email": "nobody@gezana.local", "role": "FrontDesk"}
+
+### UR-58: A manager cannot change his own role
+# expect: 409 User.CannotChangeSelf
+PUT {{host}}/api/users/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "Hotel Manager", "email": "manager@gezana.local", "role": "FrontDesk"}
+
+### UR-59: A manager may save his own details when the role stays
+# expect: 200
+#   $.role = "Manager"
+PUT {{host}}/api/users/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "Hotel Manager", "email": "manager@gezana.local", "role": "Manager"}
+
+### UR-60: A manager cannot deactivate himself
+# expect: 409 User.CannotChangeSelf
+POST {{host}}/api/users/1/deactivate
+Authorization: Bearer {{token}}
+
+### UR-61: Create a second front desk user
+# expect: 201
+# @name userB
+POST {{host}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "Dawit Bekele", "email": "dawit@gezana.local", "password": "Front@4321", "role": "FrontDesk"}
+
+### UR-62: He logs in
+# expect: 200
+# @name loginB
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{"email": "dawit@gezana.local", "password": "Front@4321"}
+
+### UR-63: His token works
+# expect: 200
+GET {{host}}/api/auth/me
+Authorization: Bearer {{loginB.response.body.$.token}}
+
+### UR-64: The manager deactivates him
+# expect: 200
+#   $.isActive = false
+POST {{host}}/api/users/{{userB.response.body.$.id}}/deactivate
+Authorization: Bearer {{token}}
+
+### UR-65: His token stops working at once
+# expect: 401 Auth.Unauthorized
+GET {{host}}/api/auth/me
+Authorization: Bearer {{loginB.response.body.$.token}}
+
+### UR-66: He can no longer log in
+# expect: 401 Auth.InvalidCredentials
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{"email": "dawit@gezana.local", "password": "Front@4321"}
+
+### UR-67: Deactivate again
+# expect: 409 User.AlreadyInactive
+POST {{host}}/api/users/{{userB.response.body.$.id}}/deactivate
+Authorization: Bearer {{token}}
+
+### UR-68: A request cannot be assigned to an inactive user
+# expect: 400 GuestRequest.UnknownUser
+POST {{host}}/api/guest-requests/{{grQ.response.body.$.id}}/assign
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"userId": {{userB.response.body.$.id}}}
+
+### UR-69: The manager activates him again
+# expect: 200
+#   $.isActive = true
+POST {{host}}/api/users/{{userB.response.body.$.id}}/activate
+Authorization: Bearer {{token}}
+
+### UR-70: Activate again
+# expect: 409 User.AlreadyActive
+POST {{host}}/api/users/{{userB.response.body.$.id}}/activate
+Authorization: Bearer {{token}}
+
+### UR-71: He can log in again
+# expect: 200
+# @name loginB2
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{"email": "dawit@gezana.local", "password": "Front@4321"}
+
+### UR-72: The manager sets him a new password
+# expect: 200
+POST {{host}}/api/users/{{userB.response.body.$.id}}/reset-password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"newPassword": "NewPass@999"}
+
+### UR-73: The old password no longer works
+# expect: 401 Auth.InvalidCredentials
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{"email": "dawit@gezana.local", "password": "Front@4321"}
+
+### UR-74: The new password works
+# expect: 200
+# @name loginB3
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{"email": "dawit@gezana.local", "password": "NewPass@999"}
+
+### UR-75: Reset with a weak password
+# expect: 400 User.WeakPassword
+POST {{host}}/api/users/{{userB.response.body.$.id}}/reset-password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"newPassword": "abcdefgh"}
+
+### UR-76: Reset with a short password
+# expect: 400 Validation.Failed
+POST {{host}}/api/users/{{userB.response.body.$.id}}/reset-password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"newPassword": "abc"}
+
+### UR-77: Reset the password of a user that does not exist
+# expect: 404 User.NotFound
+POST {{host}}/api/users/99999/reset-password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"newPassword": "NewPass@999"}
+
+### UR-78: Front desk may not reset passwords
+# expect: 403 Auth.Forbidden
+POST {{host}}/api/users/{{userB.response.body.$.id}}/reset-password
+Authorization: Bearer {{token2}}
+Content-Type: application/json
+
+{"newPassword": "NewPass@999"}
+
+### UR-79: Change own password: the current one is wrong
+# expect: 400 User.WrongPassword
+POST {{host}}/api/users/me/change-password
+Authorization: Bearer {{loginB3.response.body.$.token}}
+Content-Type: application/json
+
+{"currentPassword": "Wrong@1234", "newPassword": "Another@555"}
+
+### UR-80: Change own password: the new one is the same
+# expect: 400 User.SamePassword
+POST {{host}}/api/users/me/change-password
+Authorization: Bearer {{loginB3.response.body.$.token}}
+Content-Type: application/json
+
+{"currentPassword": "NewPass@999", "newPassword": "NewPass@999"}
+
+### UR-81: Change own password: the new one is weak
+# expect: 400 User.WeakPassword
+POST {{host}}/api/users/me/change-password
+Authorization: Bearer {{loginB3.response.body.$.token}}
+Content-Type: application/json
+
+{"currentPassword": "NewPass@999", "newPassword": "abcdefgh"}
+
+### UR-82: Change own password
+# expect: 200
+POST {{host}}/api/users/me/change-password
+Authorization: Bearer {{loginB3.response.body.$.token}}
+Content-Type: application/json
+
+{"currentPassword": "NewPass@999", "newPassword": "Another@555"}
+
+### UR-83: The previous password no longer works
+# expect: 401 Auth.InvalidCredentials
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{"email": "dawit@gezana.local", "password": "NewPass@999"}
+
+### UR-84: The changed password works
+# expect: 200
+# @name loginB4
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{"email": "dawit@gezana.local", "password": "Another@555"}
+
+### UR-85: Change password without a token
+# expect: 401 Auth.Unauthorized
+POST {{host}}/api/users/me/change-password
+Content-Type: application/json
+
+{"currentPassword": "Another@555", "newPassword": "Third@12345"}
 
 
 ### ===================== MIDDLEWARE AND VALIDATION =====================

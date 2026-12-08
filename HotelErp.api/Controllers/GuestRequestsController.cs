@@ -31,11 +31,11 @@ public class GuestRequestsController : ApiControllerBase
     public async Task<ActionResult<GuestRequestDto>> Assign(int id, AssignRequest req) =>
         ToAction(await _requests.AssignAsync(id, req));
 
-    // The body is optional: send { "charge": 100.5 } to change the price
-    [Authorize(Roles = "Manager,FrontDesk")]
+    // Housekeeping may complete requests assigned to them (the service checks that)
+    [Authorize(Roles = "Manager,FrontDesk,Housekeeping")]
     [HttpPost("/api/guest-requests/{id:int}/complete")]
     public async Task<ActionResult<GuestRequestDto>> Complete(int id, CompleteRequest? req) =>
-        ToAction(await _requests.CompleteAsync(id, req, CurrentUserId()));
+        ToAction(await _requests.CompleteAsync(id, req, CurrentUserId(), CurrentRole()));
 
     [Authorize(Roles = "Manager,FrontDesk")]
     [HttpPost("/api/guest-requests/{id:int}/cancel")]

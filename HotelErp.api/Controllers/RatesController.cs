@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace HotelErp.Api.Controllers;
 
 [Route("api/rates")]
-[Authorize]
+[Authorize(Roles = "Manager,FrontDesk")]
 public class RatesController : ApiControllerBase
 {
     private readonly IRateQuoteService _quotes;

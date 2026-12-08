@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace HotelErp.Api.Controllers;
 
 [Route("api/availability")]
-[Authorize]
+[Authorize(Roles = "Manager,FrontDesk")]
 public class AvailabilityController : ApiControllerBase
 {
     private readonly IAvailabilityService _availability;

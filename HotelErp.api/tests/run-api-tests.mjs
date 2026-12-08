@@ -6874,6 +6874,1352 @@ const TESTS = [
         "section": null
     },
     {
+        "id": "UR-01",
+        "title": "The two seeded users, sorted by name",
+        "method": "GET",
+        "path": "/api/users",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                2
+            ],
+            [
+                "$.items[0].name",
+                "eq",
+                "Front Desk"
+            ],
+            [
+                "$.items[0].role",
+                "eq",
+                "FrontDesk"
+            ],
+            [
+                "$.items[1].email",
+                "eq",
+                "manager@gezana.local"
+            ]
+        ],
+        "section": "USERS AND ROLES (part 13)"
+    },
+    {
+        "id": "UR-02",
+        "title": "Who am I (manager)",
+        "method": "GET",
+        "path": "/api/users/me",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.id",
+                "eq",
+                1
+            ],
+            [
+                "$.name",
+                "eq",
+                "Hotel Manager"
+            ],
+            [
+                "$.role",
+                "eq",
+                "Manager"
+            ],
+            [
+                "$.isActive",
+                "eq",
+                true
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-03",
+        "title": "Create a housekeeper (the email is saved in lower case)",
+        "method": "POST",
+        "path": "/api/users",
+        "auth": "m",
+        "body": "{\"name\": \"Almaz Tesfaye\", \"email\": \"Almaz@Gezana.local\", \"password\": \"Clean@1234\", \"role\": \"Housekeeping\"}",
+        "name": "userA",
+        "status": 201,
+        "code": null,
+        "checks": [
+            [
+                "header:location",
+                "exists",
+                null
+            ],
+            [
+                "$.email",
+                "eq",
+                "almaz@gezana.local"
+            ],
+            [
+                "$.role",
+                "eq",
+                "Housekeeping"
+            ],
+            [
+                "$.isActive",
+                "eq",
+                true
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-04",
+        "title": "The same email in other letters",
+        "method": "POST",
+        "path": "/api/users",
+        "auth": "m",
+        "body": "{\"name\": \"Someone Else\", \"email\": \"ALMAZ@gezana.local\", \"password\": \"Clean@1234\", \"role\": \"FrontDesk\"}",
+        "name": null,
+        "status": 409,
+        "code": "User.DuplicateEmail",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-05",
+        "title": "Unknown role",
+        "method": "POST",
+        "path": "/api/users",
+        "auth": "m",
+        "body": "{\"name\": \"Chef Dawit\", \"email\": \"chef@gezana.local\", \"password\": \"Clean@1234\", \"role\": \"Chef\"}",
+        "name": null,
+        "status": 400,
+        "code": "User.InvalidRole",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-06",
+        "title": "Password too short",
+        "method": "POST",
+        "path": "/api/users",
+        "auth": "m",
+        "body": "{\"name\": \"Short Pass\", \"email\": \"short@gezana.local\", \"password\": \"abc1\", \"role\": \"FrontDesk\"}",
+        "name": null,
+        "status": 400,
+        "code": "Validation.Failed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-07",
+        "title": "Password without a digit",
+        "method": "POST",
+        "path": "/api/users",
+        "auth": "m",
+        "body": "{\"name\": \"No Digit\", \"email\": \"nodigit@gezana.local\", \"password\": \"abcdefgh\", \"role\": \"FrontDesk\"}",
+        "name": null,
+        "status": 400,
+        "code": "User.WeakPassword",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-08",
+        "title": "Password without a letter",
+        "method": "POST",
+        "path": "/api/users",
+        "auth": "m",
+        "body": "{\"name\": \"No Letter\", \"email\": \"noletter@gezana.local\", \"password\": \"12345678\", \"role\": \"FrontDesk\"}",
+        "name": null,
+        "status": 400,
+        "code": "User.WeakPassword",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-09",
+        "title": "Email that is not an email",
+        "method": "POST",
+        "path": "/api/users",
+        "auth": "m",
+        "body": "{\"name\": \"Bad Email\", \"email\": \"not-an-email\", \"password\": \"Clean@1234\", \"role\": \"FrontDesk\"}",
+        "name": null,
+        "status": 400,
+        "code": "Validation.Failed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-10",
+        "title": "Empty name",
+        "method": "POST",
+        "path": "/api/users",
+        "auth": "m",
+        "body": "{\"name\": \"\", \"email\": \"noname@gezana.local\", \"password\": \"Clean@1234\", \"role\": \"FrontDesk\"}",
+        "name": null,
+        "status": 400,
+        "code": "Validation.Failed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-11",
+        "title": "Front desk may not create users",
+        "method": "POST",
+        "path": "/api/users",
+        "auth": "f",
+        "body": "{\"name\": \"Not Allowed\", \"email\": \"na@gezana.local\", \"password\": \"Clean@1234\", \"role\": \"FrontDesk\"}",
+        "name": null,
+        "status": 403,
+        "code": "Auth.Forbidden",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-12",
+        "title": "Front desk may not list users",
+        "method": "GET",
+        "path": "/api/users",
+        "auth": "f",
+        "body": null,
+        "name": null,
+        "status": 403,
+        "code": "Auth.Forbidden",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-13",
+        "title": "No token",
+        "method": "GET",
+        "path": "/api/users",
+        "auth": null,
+        "body": null,
+        "name": null,
+        "status": 401,
+        "code": "Auth.Unauthorized",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-14",
+        "title": "Filter by role",
+        "method": "GET",
+        "path": "/api/users?role=Housekeeping",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                1
+            ],
+            [
+                "$.items[0].name",
+                "eq",
+                "Almaz Tesfaye"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-15",
+        "title": "Filter: inactive users",
+        "method": "GET",
+        "path": "/api/users?isActive=false",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                0
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-16",
+        "title": "Search by name or email",
+        "method": "GET",
+        "path": "/api/users?q=almaz",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                1
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-17",
+        "title": "Unknown role in the filter",
+        "method": "GET",
+        "path": "/api/users?role=Chef",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 400,
+        "code": "User.InvalidRole",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-18",
+        "title": "Get one user",
+        "method": "GET",
+        "path": "/api/users/{{userA.response.body.$.id}}",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.email",
+                "eq",
+                "almaz@gezana.local"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-19",
+        "title": "User that does not exist",
+        "method": "GET",
+        "path": "/api/users/99999",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 404,
+        "code": "User.NotFound",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-20",
+        "title": "The housekeeper logs in (email typed in capitals)",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "auth": null,
+        "body": "{\"email\": \"ALMAZ@gezana.local\", \"password\": \"Clean@1234\"}",
+        "name": "loginH",
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.role",
+                "eq",
+                "Housekeeping"
+            ],
+            [
+                "$.name",
+                "eq",
+                "Almaz Tesfaye"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-21",
+        "title": "The housekeeper sees her own profile",
+        "method": "GET",
+        "path": "/api/users/me",
+        "auth": "loginH",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.role",
+                "eq",
+                "Housekeeping"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-22",
+        "title": "A housekeeper may not list users",
+        "method": "GET",
+        "path": "/api/users",
+        "auth": "loginH",
+        "body": null,
+        "name": null,
+        "status": 403,
+        "code": "Auth.Forbidden",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-23",
+        "title": "A housekeeper may not read guests",
+        "method": "GET",
+        "path": "/api/guests",
+        "auth": "loginH",
+        "body": null,
+        "name": null,
+        "status": 403,
+        "code": "Auth.Forbidden",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-24",
+        "title": "A housekeeper may not read reservations",
+        "method": "GET",
+        "path": "/api/reservations",
+        "auth": "loginH",
+        "body": null,
+        "name": null,
+        "status": 403,
+        "code": "Auth.Forbidden",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-25",
+        "title": "A housekeeper may not read bills",
+        "method": "GET",
+        "path": "/api/folios/1",
+        "auth": "loginH",
+        "body": null,
+        "name": null,
+        "status": 403,
+        "code": "Auth.Forbidden",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-26",
+        "title": "A housekeeper may not read the stays",
+        "method": "GET",
+        "path": "/api/stays",
+        "auth": "loginH",
+        "body": null,
+        "name": null,
+        "status": 403,
+        "code": "Auth.Forbidden",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-27",
+        "title": "A housekeeper may not read availability and prices",
+        "method": "GET",
+        "path": "/api/availability?propertyId=1&checkIn={{today}}&checkOut={{tomorrow}}",
+        "auth": "loginH",
+        "body": null,
+        "name": null,
+        "status": 403,
+        "code": "Auth.Forbidden",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-28",
+        "title": "A housekeeper may not read the day sheet",
+        "method": "GET",
+        "path": "/api/reports/day-sheet?propertyId=1",
+        "auth": "loginH",
+        "body": null,
+        "name": null,
+        "status": 403,
+        "code": "Auth.Forbidden",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-29",
+        "title": "A housekeeper may see the rooms",
+        "method": "GET",
+        "path": "/api/rooms?propertyId=1",
+        "auth": "loginH",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$",
+                "len",
+                8
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-30",
+        "title": "Rooms by status now: 4 dirty, 4 clean",
+        "method": "GET",
+        "path": "/api/rooms/summary",
+        "auth": "loginH",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.Dirty",
+                "eq",
+                4
+            ],
+            [
+                "$.Clean",
+                "eq",
+                4
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-31",
+        "title": "The housekeeper cleans room 101",
+        "method": "PATCH",
+        "path": "/api/rooms/1/status",
+        "auth": "loginH",
+        "body": "{\"status\": \"Clean\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "Clean"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-32",
+        "title": "A housekeeper may not put a room out of service",
+        "method": "PATCH",
+        "path": "/api/rooms/4/status",
+        "auth": "loginH",
+        "body": "{\"status\": \"OutOfService\"}",
+        "name": null,
+        "status": 403,
+        "code": "Room.StatusNotAllowed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-33",
+        "title": "Unknown room status",
+        "method": "PATCH",
+        "path": "/api/rooms/4/status",
+        "auth": "loginH",
+        "body": "{\"status\": \"Sparkling\"}",
+        "name": null,
+        "status": 400,
+        "code": "Room.InvalidStatus",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-34",
+        "title": "A housekeeper may not log guest requests",
+        "method": "POST",
+        "path": "/api/stays/1/requests",
+        "auth": "loginH",
+        "body": "{\"requestType\": \"Other\", \"description\": \"Something\"}",
+        "name": null,
+        "status": 403,
+        "code": "Auth.Forbidden",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-35",
+        "title": "A new guest books a Standard room for tonight",
+        "method": "POST",
+        "path": "/api/reservations",
+        "auth": "m",
+        "body": "{\"propertyId\": 1, \"guestId\": {{guestA.response.body.$.id}}, \"source\": \"Phone\", \"checkIn\": \"{{today}}\", \"checkOut\": \"{{tomorrow}}\", \"items\": [{\"roomTypeId\": 1, \"ratePlanId\": 1, \"quantity\": 1}]}",
+        "name": "bookE",
+        "status": 201,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-36",
+        "title": "Check-in uses the room the housekeeper just cleaned",
+        "method": "POST",
+        "path": "/api/reservations/{{bookE.response.body.$.id}}/check-in",
+        "auth": "m",
+        "body": "{\"idType\": \"NationalId\", \"idNumber\": \"ET9988776655\", \"issuingCountry\": \"Ethiopia\", \"expiryDate\": \"2032-05-01\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.stays[0].roomNo",
+                "eq",
+                "101"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-37",
+        "title": "Find the guest in room 101",
+        "method": "GET",
+        "path": "/api/stays?propertyId=1&status=CheckedIn&q=101",
+        "auth": "m",
+        "body": null,
+        "name": "stay101d",
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                1
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-38",
+        "title": "The manager logs a laundry request priced at 80",
+        "method": "POST",
+        "path": "/api/stays/{{stay101d.response.body.$.items[0].id}}/requests",
+        "auth": "m",
+        "body": "{\"requestType\": \"Laundry\", \"description\": \"One dress\", \"charge\": 80}",
+        "name": "grH",
+        "status": 201,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-39",
+        "title": "The housekeeper cannot complete a request that is not assigned to her",
+        "method": "POST",
+        "path": "/api/guest-requests/{{grH.response.body.$.id}}/complete",
+        "auth": "loginH",
+        "body": "{}",
+        "name": null,
+        "status": 403,
+        "code": "GuestRequest.NotAssignedToYou",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-40",
+        "title": "The manager assigns it to the housekeeper",
+        "method": "POST",
+        "path": "/api/guest-requests/{{grH.response.body.$.id}}/assign",
+        "auth": "m",
+        "body": "{\"userId\": {{userA.response.body.$.id}}}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "InProgress"
+            ],
+            [
+                "$.assignedToName",
+                "eq",
+                "Almaz Tesfaye"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-41",
+        "title": "A housekeeper may not change the price",
+        "method": "POST",
+        "path": "/api/guest-requests/{{grH.response.body.$.id}}/complete",
+        "auth": "loginH",
+        "body": "{\"charge\": 10}",
+        "name": null,
+        "status": 403,
+        "code": "GuestRequest.PriceNotAllowed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-42",
+        "title": "The housekeeper completes it: the set price goes on the bill",
+        "method": "POST",
+        "path": "/api/guest-requests/{{grH.response.body.$.id}}/complete",
+        "auth": "loginH",
+        "body": "{}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "Completed"
+            ],
+            [
+                "$.charge",
+                "eq",
+                80
+            ],
+            [
+                "$.chargePosted",
+                "eq",
+                true
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-43",
+        "title": "The bill shows the 80: balance 1580",
+        "method": "GET",
+        "path": "/api/stays/{{stay101d.response.body.$.items[0].id}}/folio",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.lines",
+                "len",
+                2
+            ],
+            [
+                "$.balance",
+                "eq",
+                1580
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-44",
+        "title": "The housekeeper lists her own requests",
+        "method": "GET",
+        "path": "/api/guest-requests?assignedToId={{userA.response.body.$.id}}",
+        "auth": "loginH",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                1
+            ],
+            [
+                "$.items[0].status",
+                "eq",
+                "Completed"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-45",
+        "title": "The housekeeper may read one request",
+        "method": "GET",
+        "path": "/api/guest-requests/{{grH.response.body.$.id}}",
+        "auth": "loginH",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.description",
+                "eq",
+                "One dress"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-46",
+        "title": "A housekeeper may not assign requests",
+        "method": "POST",
+        "path": "/api/guest-requests/{{grH.response.body.$.id}}/assign",
+        "auth": "loginH",
+        "body": "{\"userId\": 1}",
+        "name": null,
+        "status": 403,
+        "code": "Auth.Forbidden",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-47",
+        "title": "A housekeeper may not cancel requests",
+        "method": "POST",
+        "path": "/api/guest-requests/{{grH.response.body.$.id}}/cancel",
+        "auth": "loginH",
+        "body": null,
+        "name": null,
+        "status": 403,
+        "code": "Auth.Forbidden",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-48",
+        "title": "The manager logs a towels request",
+        "method": "POST",
+        "path": "/api/stays/{{stay101d.response.body.$.items[0].id}}/requests",
+        "auth": "m",
+        "body": "{\"requestType\": \"Housekeeping\", \"description\": \"Extra towels\"}",
+        "name": "grQ",
+        "status": 201,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-49",
+        "title": "The manager assigns it to himself",
+        "method": "POST",
+        "path": "/api/guest-requests/{{grQ.response.body.$.id}}/assign",
+        "auth": "m",
+        "body": "{\"userId\": 1}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.assignedToName",
+                "eq",
+                "Hotel Manager"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-50",
+        "title": "A request assigned to somebody else cannot be completed by the housekeeper",
+        "method": "POST",
+        "path": "/api/guest-requests/{{grQ.response.body.$.id}}/complete",
+        "auth": "loginH",
+        "body": "{}",
+        "name": null,
+        "status": 403,
+        "code": "GuestRequest.NotAssignedToYou",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-51",
+        "title": "The manager changes the housekeeper into a front desk user",
+        "method": "PUT",
+        "path": "/api/users/{{userA.response.body.$.id}}",
+        "auth": "m",
+        "body": "{\"name\": \"Almaz Tesfaye\", \"email\": \"almaz@gezana.local\", \"role\": \"FrontDesk\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.role",
+                "eq",
+                "FrontDesk"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-52",
+        "title": "Her old token is refused, because her role changed",
+        "method": "GET",
+        "path": "/api/auth/me",
+        "auth": "loginH",
+        "body": null,
+        "name": null,
+        "status": 401,
+        "code": "Auth.Unauthorized",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-53",
+        "title": "She logs in again and gets the new role",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "auth": null,
+        "body": "{\"email\": \"almaz@gezana.local\", \"password\": \"Clean@1234\"}",
+        "name": "loginA2",
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.role",
+                "eq",
+                "FrontDesk"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-54",
+        "title": "The new token works",
+        "method": "GET",
+        "path": "/api/users/me",
+        "auth": "loginA2",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.role",
+                "eq",
+                "FrontDesk"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-55",
+        "title": "Change her email to the manager's",
+        "method": "PUT",
+        "path": "/api/users/{{userA.response.body.$.id}}",
+        "auth": "m",
+        "body": "{\"name\": \"Almaz Tesfaye\", \"email\": \"manager@gezana.local\", \"role\": \"FrontDesk\"}",
+        "name": null,
+        "status": 409,
+        "code": "User.DuplicateEmail",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-56",
+        "title": "Update with an unknown role",
+        "method": "PUT",
+        "path": "/api/users/{{userA.response.body.$.id}}",
+        "auth": "m",
+        "body": "{\"name\": \"Almaz Tesfaye\", \"email\": \"almaz@gezana.local\", \"role\": \"Chef\"}",
+        "name": null,
+        "status": 400,
+        "code": "User.InvalidRole",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-57",
+        "title": "Update a user that does not exist",
+        "method": "PUT",
+        "path": "/api/users/99999",
+        "auth": "m",
+        "body": "{\"name\": \"Nobody\", \"email\": \"nobody@gezana.local\", \"role\": \"FrontDesk\"}",
+        "name": null,
+        "status": 404,
+        "code": "User.NotFound",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-58",
+        "title": "A manager cannot change his own role",
+        "method": "PUT",
+        "path": "/api/users/1",
+        "auth": "m",
+        "body": "{\"name\": \"Hotel Manager\", \"email\": \"manager@gezana.local\", \"role\": \"FrontDesk\"}",
+        "name": null,
+        "status": 409,
+        "code": "User.CannotChangeSelf",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-59",
+        "title": "A manager may save his own details when the role stays",
+        "method": "PUT",
+        "path": "/api/users/1",
+        "auth": "m",
+        "body": "{\"name\": \"Hotel Manager\", \"email\": \"manager@gezana.local\", \"role\": \"Manager\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.role",
+                "eq",
+                "Manager"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-60",
+        "title": "A manager cannot deactivate himself",
+        "method": "POST",
+        "path": "/api/users/1/deactivate",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 409,
+        "code": "User.CannotChangeSelf",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-61",
+        "title": "Create a second front desk user",
+        "method": "POST",
+        "path": "/api/users",
+        "auth": "m",
+        "body": "{\"name\": \"Dawit Bekele\", \"email\": \"dawit@gezana.local\", \"password\": \"Front@4321\", \"role\": \"FrontDesk\"}",
+        "name": "userB",
+        "status": 201,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-62",
+        "title": "He logs in",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "auth": null,
+        "body": "{\"email\": \"dawit@gezana.local\", \"password\": \"Front@4321\"}",
+        "name": "loginB",
+        "status": 200,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-63",
+        "title": "His token works",
+        "method": "GET",
+        "path": "/api/auth/me",
+        "auth": "loginB",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-64",
+        "title": "The manager deactivates him",
+        "method": "POST",
+        "path": "/api/users/{{userB.response.body.$.id}}/deactivate",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.isActive",
+                "eq",
+                false
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-65",
+        "title": "His token stops working at once",
+        "method": "GET",
+        "path": "/api/auth/me",
+        "auth": "loginB",
+        "body": null,
+        "name": null,
+        "status": 401,
+        "code": "Auth.Unauthorized",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-66",
+        "title": "He can no longer log in",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "auth": null,
+        "body": "{\"email\": \"dawit@gezana.local\", \"password\": \"Front@4321\"}",
+        "name": null,
+        "status": 401,
+        "code": "Auth.InvalidCredentials",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-67",
+        "title": "Deactivate again",
+        "method": "POST",
+        "path": "/api/users/{{userB.response.body.$.id}}/deactivate",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 409,
+        "code": "User.AlreadyInactive",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-68",
+        "title": "A request cannot be assigned to an inactive user",
+        "method": "POST",
+        "path": "/api/guest-requests/{{grQ.response.body.$.id}}/assign",
+        "auth": "m",
+        "body": "{\"userId\": {{userB.response.body.$.id}}}",
+        "name": null,
+        "status": 400,
+        "code": "GuestRequest.UnknownUser",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-69",
+        "title": "The manager activates him again",
+        "method": "POST",
+        "path": "/api/users/{{userB.response.body.$.id}}/activate",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.isActive",
+                "eq",
+                true
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UR-70",
+        "title": "Activate again",
+        "method": "POST",
+        "path": "/api/users/{{userB.response.body.$.id}}/activate",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 409,
+        "code": "User.AlreadyActive",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-71",
+        "title": "He can log in again",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "auth": null,
+        "body": "{\"email\": \"dawit@gezana.local\", \"password\": \"Front@4321\"}",
+        "name": "loginB2",
+        "status": 200,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-72",
+        "title": "The manager sets him a new password",
+        "method": "POST",
+        "path": "/api/users/{{userB.response.body.$.id}}/reset-password",
+        "auth": "m",
+        "body": "{\"newPassword\": \"NewPass@999\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-73",
+        "title": "The old password no longer works",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "auth": null,
+        "body": "{\"email\": \"dawit@gezana.local\", \"password\": \"Front@4321\"}",
+        "name": null,
+        "status": 401,
+        "code": "Auth.InvalidCredentials",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-74",
+        "title": "The new password works",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "auth": null,
+        "body": "{\"email\": \"dawit@gezana.local\", \"password\": \"NewPass@999\"}",
+        "name": "loginB3",
+        "status": 200,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-75",
+        "title": "Reset with a weak password",
+        "method": "POST",
+        "path": "/api/users/{{userB.response.body.$.id}}/reset-password",
+        "auth": "m",
+        "body": "{\"newPassword\": \"abcdefgh\"}",
+        "name": null,
+        "status": 400,
+        "code": "User.WeakPassword",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-76",
+        "title": "Reset with a short password",
+        "method": "POST",
+        "path": "/api/users/{{userB.response.body.$.id}}/reset-password",
+        "auth": "m",
+        "body": "{\"newPassword\": \"abc\"}",
+        "name": null,
+        "status": 400,
+        "code": "Validation.Failed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-77",
+        "title": "Reset the password of a user that does not exist",
+        "method": "POST",
+        "path": "/api/users/99999/reset-password",
+        "auth": "m",
+        "body": "{\"newPassword\": \"NewPass@999\"}",
+        "name": null,
+        "status": 404,
+        "code": "User.NotFound",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-78",
+        "title": "Front desk may not reset passwords",
+        "method": "POST",
+        "path": "/api/users/{{userB.response.body.$.id}}/reset-password",
+        "auth": "f",
+        "body": "{\"newPassword\": \"NewPass@999\"}",
+        "name": null,
+        "status": 403,
+        "code": "Auth.Forbidden",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-79",
+        "title": "Change own password: the current one is wrong",
+        "method": "POST",
+        "path": "/api/users/me/change-password",
+        "auth": "loginB3",
+        "body": "{\"currentPassword\": \"Wrong@1234\", \"newPassword\": \"Another@555\"}",
+        "name": null,
+        "status": 400,
+        "code": "User.WrongPassword",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-80",
+        "title": "Change own password: the new one is the same",
+        "method": "POST",
+        "path": "/api/users/me/change-password",
+        "auth": "loginB3",
+        "body": "{\"currentPassword\": \"NewPass@999\", \"newPassword\": \"NewPass@999\"}",
+        "name": null,
+        "status": 400,
+        "code": "User.SamePassword",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-81",
+        "title": "Change own password: the new one is weak",
+        "method": "POST",
+        "path": "/api/users/me/change-password",
+        "auth": "loginB3",
+        "body": "{\"currentPassword\": \"NewPass@999\", \"newPassword\": \"abcdefgh\"}",
+        "name": null,
+        "status": 400,
+        "code": "User.WeakPassword",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-82",
+        "title": "Change own password",
+        "method": "POST",
+        "path": "/api/users/me/change-password",
+        "auth": "loginB3",
+        "body": "{\"currentPassword\": \"NewPass@999\", \"newPassword\": \"Another@555\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-83",
+        "title": "The previous password no longer works",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "auth": null,
+        "body": "{\"email\": \"dawit@gezana.local\", \"password\": \"NewPass@999\"}",
+        "name": null,
+        "status": 401,
+        "code": "Auth.InvalidCredentials",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-84",
+        "title": "The changed password works",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "auth": null,
+        "body": "{\"email\": \"dawit@gezana.local\", \"password\": \"Another@555\"}",
+        "name": "loginB4",
+        "status": 200,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "UR-85",
+        "title": "Change password without a token",
+        "method": "POST",
+        "path": "/api/users/me/change-password",
+        "auth": null,
+        "body": "{\"currentPassword\": \"Another@555\", \"newPassword\": \"Third@12345\"}",
+        "name": null,
+        "status": 401,
+        "code": "Auth.Unauthorized",
+        "checks": [],
+        "section": null
+    },
+    {
         "id": "MW-01",
         "title": "Broken JSON in the body",
         "method": "POST",
@@ -7009,7 +8355,7 @@ function runCheck([path, op, expected], res) {
 }
 
 function token(role) {
-    const r = responses[role === 'm' ? 'login' : 'login2'];
+    const r = responses[role === 'm' ? 'login' : role === 'f' ? 'login2' : role];
     const t = r && r.body && r.body.token;
     if (!t) throw new Error('no login token (the login test failed)');
     return t;
@@ -7028,8 +8374,8 @@ for (const t of TESTS) {
     try {
         const url = host + subst(t.path);
         const headers = {};
-        if (t.auth === 'm' || t.auth === 'f') headers['Authorization'] = 'Bearer ' + token(t.auth);
         if (t.auth === 'bad') headers['Authorization'] = 'Bearer not.a.real.token';
+        else if (t.auth) headers['Authorization'] = 'Bearer ' + token(t.auth);
         let body;
         if (t.body !== null) { body = subst(t.body); headers['Content-Type'] = 'application/json'; }
         const r = await fetch(url, { method: t.method, headers, body });

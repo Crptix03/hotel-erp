@@ -36,10 +36,10 @@ public class RoomsController : ApiControllerBase
     public async Task<ActionResult<RoomDto>> Update(int id, RoomSaveRequest req) =>
         ToAction(await _rooms.UpdateAsync(id, req));
 
-    [Authorize(Roles = "Manager,FrontDesk")]
+    [Authorize(Roles = "Manager,FrontDesk,Housekeeping")]
     [HttpPatch("{id:int}/status")]
     public async Task<ActionResult<RoomDto>> ChangeStatus(int id, RoomStatusRequest req) =>
-        ToAction(await _rooms.ChangeStatusAsync(id, req));
+    ToAction(await _rooms.ChangeStatusAsync(id, req, CurrentRole()));
 
     [Authorize(Roles = "Manager")]
     [HttpDelete("{id:int}")]

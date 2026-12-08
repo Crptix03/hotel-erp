@@ -9,6 +9,6 @@ public interface IRoomService
     Task<Result<RoomDto>> GetAsync(int id);
     Task<Result<RoomDto>> CreateAsync(RoomSaveRequest request);
     Task<Result<RoomDto>> UpdateAsync(int id, RoomSaveRequest request);
-    Task<Result<RoomDto>> ChangeStatusAsync(int id, RoomStatusRequest request);
+    Task<Result<RoomDto>> ChangeStatusAsync(int id, RoomStatusRequest request, string role);
     Task<Result> DeleteAsync(int id);
 }

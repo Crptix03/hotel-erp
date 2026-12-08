@@ -8,6 +8,8 @@ public abstract class ApiControllerBase : ControllerBase
 {
     // The id of the logged-in user, read from the login token
     protected int CurrentUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    // The role of the logged-in user, read from the login token
+    protected string CurrentRole() => User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
 
     protected ActionResult<T> ToAction<T>(Result<T> result)
     {

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace HotelErp.Api.Controllers;
 
 [Route("api/guests")]
-[Authorize]
+[Authorize(Roles = "Manager,FrontDesk")]
 public class GuestsController : ApiControllerBase
 {
     private readonly IGuestService _guests;

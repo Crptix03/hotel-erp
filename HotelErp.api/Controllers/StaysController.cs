@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace HotelErp.Api.Controllers;
 
-[Authorize]
+[Authorize(Roles = "Manager,FrontDesk")]
 public class StaysController : ApiControllerBase
 {
     private readonly ICheckInService _checkIn;

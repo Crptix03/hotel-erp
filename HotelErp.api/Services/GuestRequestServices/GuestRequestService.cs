@@ -153,7 +153,7 @@ public class GuestRequestService : IGuestRequestService
 
     // ===== Complete (and put the price on the bill) =====
 
-    public async Task<Result<GuestRequestDto>> CompleteAsync(int id, CompleteRequest? request, int userId)
+    public async Task<Result<GuestRequestDto>> CompleteAsync(int id, CompleteRequest? request, int userId, string role)
     {
         request ??= new CompleteRequest();
 
@@ -179,6 +179,16 @@ public class GuestRequestService : IGuestRequestService
 
         if (RequestStatus.IsClosed(entity.Status))
             return Conflict("GuestRequest.Closed", $"This request is already {entity.Status}");
+
+        if (role == Roles.Housekeeping)
+        {
+            if (entity.AssignedToId != userId)
+                return Result<GuestRequestDto>.Fail("GuestRequest.NotAssignedToYou",
+                    "Housekeeping can only complete requests assigned to them", 403);
+            if (request.Charge.HasValue)
+                return Result<GuestRequestDto>.Fail("GuestRequest.PriceNotAllowed",
+                    "Housekeeping cannot change the price of a request", 403);
+        }
 
         // The price given now wins over the one set when the request was logged
         var charge = request.Charge ?? entity.Charge ?? 0m;

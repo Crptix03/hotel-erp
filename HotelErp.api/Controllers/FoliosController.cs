@@ -4,8 +4,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace HotelErp.Api.Controllers;
-
-[Authorize]
+    
+[Authorize(Roles = "Manager,FrontDesk")]
 public class FoliosController : ApiControllerBase
 {
     private readonly IFolioService _folios;

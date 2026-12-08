@@ -8,6 +8,6 @@ public interface IGuestRequestService
     Task<Result<GuestRequestDto>> GetAsync(int id);
     Task<Result<GuestRequestDto>> CreateAsync(int stayId, GuestRequestCreateRequest request);
     Task<Result<GuestRequestDto>> AssignAsync(int id, AssignRequest request);
-    Task<Result<GuestRequestDto>> CompleteAsync(int id, CompleteRequest? request, int userId);
+    Task<Result<GuestRequestDto>> CompleteAsync(int id, CompleteRequest? request, int userId, string role);
     Task<Result<GuestRequestDto>> CancelAsync(int id);
 }

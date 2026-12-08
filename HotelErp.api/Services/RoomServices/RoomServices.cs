@@ -88,10 +88,13 @@ public class RoomService : IRoomService
         return Result<RoomDto>.Ok(updated!.ToDto());
     }
 
-    public async Task<Result<RoomDto>> ChangeStatusAsync(int id, RoomStatusRequest request)
+    public async Task<Result<RoomDto>> ChangeStatusAsync(int id, RoomStatusRequest request, string role)
     {
         if (!Enum.TryParse<RoomStatus>(request.Status, true, out var newStatus) || !Enum.IsDefined(newStatus))
             return Result<RoomDto>.Invalid("Room.InvalidStatus", "Unknown status. Use Clean, Dirty or OutOfService");
+
+        if (role == Roles.Housekeeping && newStatus != RoomStatus.Clean && newStatus != RoomStatus.Dirty)
+            return Result<RoomDto>.Fail("Room.StatusNotAllowed", "Housekeeping can only mark a room Clean or Dirty", 403);
 
         if (newStatus == RoomStatus.Occupied)
             return Result<RoomDto>.Invalid("Room.CannotSetOccupied", "A room becomes Occupied automatically at check-in");

@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs';
 import { API_URL } from './api.config';
+import { Role } from './models';
 
 interface LoginResponse {
   token: string;
@@ -18,6 +19,12 @@ export class AuthService {
   private session = signal<LoginResponse | null>(this.read());
   readonly user = this.session.asReadonly();
   readonly isLoggedIn = computed(() => this.session() !== null);
+
+  readonly role = computed(() => (this.session()?.role ?? null) as Role | null);
+  hasRole(...roles: Role[]): boolean {
+    const current = this.role();
+    return current !== null && roles.includes(current);
+  }
 
   get token(): string | null {
     return this.session()?.token ?? null;

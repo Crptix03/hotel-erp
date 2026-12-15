@@ -2,55 +2,87 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { friendlyMessage } from '../../core/api-error';
 
 @Component({
   selector: 'app-login',
   imports: [FormsModule],
   template: `
-    <div class="min-h-screen flex items-center justify-center bg-slate-100 p-4">
-      <form
-        (ngSubmit)="submit()"
-        class="w-full max-w-sm bg-white rounded-xl shadow p-8 space-y-4"
-      >
-        <div>
-          <h1 class="text-2xl font-bold text-slate-800">Hotel Management</h1>
-          <p class="text-sm text-slate-500">Sign in to continue</p>
+    <div class="min-h-screen flex bg-cream text-ink font-sans">
+      <section class="hidden lg:flex flex-1 flex-col justify-between bg-forest text-cream p-16">
+        <div class="flex items-center gap-3">
+          <div class="size-9 rounded-lg bg-cream text-forest grid place-items-center font-bold">G</div>
+          <span class="text-xl font-semibold">Gezana Hospitality</span>
         </div>
-
-        @if (error()) {
-          <div class="rounded bg-red-50 text-red-700 text-sm p-3">{{ error() }}</div>
-        }
-
-        <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
-          <input
-            type="email"
-            name="email"
-            [(ngModel)]="email"
-            required
-            class="w-full rounded border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
+        <div class="max-w-md space-y-5">
+          <h1 class="text-4xl font-bold leading-tight">
+            Every guest, from the first call to the last bill.
+          </h1>
+          <div class="h-1 w-12 bg-gold"></div>
+          <p class="text-lg">
+            Reservations, check-in, billing, guest requests and daily reports, in one calm place
+            for the whole team.
+          </p>
         </div>
+        <p class="text-sm">Hotel management by Gezana Enterprise Technology</p>
+      </section>
 
-        <div>
-          <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
-          <input
-            type="password"
-            name="password"
-            [(ngModel)]="password"
-            required
-            class="w-full rounded border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
+      <section class="flex-1 flex items-center justify-center p-8">
+        <form (ngSubmit)="submit()" class="w-full max-w-sm space-y-5">
+          <div>
+            <h2 class="text-3xl font-bold">Sign in</h2>
+            <p class="text-muted mt-1">Use the account your manager created for you.</p>
+          </div>
 
-        <button
-          type="submit"
-          [disabled]="loading()"
-          class="w-full rounded bg-blue-600 text-white font-medium py-2 hover:bg-blue-700 disabled:opacity-50"
-        >
-          {{ loading() ? 'Signing in...' : 'Sign in' }}
-        </button>
-      </form>
+          @if (error()) {
+            <div role="alert" class="rounded-lg bg-danger-soft text-danger p-3 text-sm">
+              {{ error() }}
+            </div>
+          }
+
+          <div class="space-y-1.5">
+            <label for="email" class="block text-sm font-semibold">Email</label>
+            <input
+              id="email"
+              type="email"
+              name="email"
+              [(ngModel)]="email"
+              required
+              autocomplete="username"
+              class="h-12 w-full rounded-lg border border-edge bg-white px-3 focus:outline-none focus:ring-2 focus:ring-forest"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="password" class="block text-sm font-semibold">Password</label>
+            <input
+              id="password"
+              type="password"
+              name="password"
+              [(ngModel)]="password"
+              required
+              autocomplete="current-password"
+              class="h-12 w-full rounded-lg border border-edge bg-white px-3 focus:outline-none focus:ring-2 focus:ring-forest"
+            />
+          </div>
+
+          <button
+            type="submit"
+            [disabled]="loading()"
+            class="h-12 w-full rounded-lg bg-forest text-cream font-semibold hover:bg-forest-dark disabled:opacity-50"
+          >
+            {{ loading() ? 'Signing in...' : 'Sign in' }}
+          </button>
+
+          <p class="text-sm text-muted">Forgot your password? Ask a manager to set a new one.</p>
+
+          <div class="flex gap-2 flex-wrap pt-2 border-t border-line">
+            <span class="text-xs px-2.5 py-1 rounded-full bg-mint text-forest">Manager</span>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-mint text-forest">Front Desk</span>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-mint text-forest">Housekeeping</span>
+          </div>
+        </form>
+      </section>
     </div>
   `,
 })
@@ -68,8 +100,8 @@ export class Login {
     this.loading.set(true);
     this.auth.login(this.email, this.password).subscribe({
       next: () => this.router.navigate(['/']),
-      error: () => {
-        this.error.set('Invalid email or password');
+      error: (err) => {
+        this.error.set(friendlyMessage(err));
         this.loading.set(false);
       },
     });

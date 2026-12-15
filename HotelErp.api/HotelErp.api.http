@@ -1,7 +1,7 @@
 @host = http://localhost:5224
-@today = 2026-12-08
-@tomorrow = 2026-12-07
-@dayAfter = 2026-12-06
+@today = 2026-12-15
+@tomorrow = 2026-12-16
+@dayAfter = 2026-12-17
 
 
 ### ===================== AUTH: login, tokens and roles =====================

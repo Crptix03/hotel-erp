@@ -4,6 +4,7 @@ using HotelErp.Api.Middleware;
 using HotelErp.Api.Validation;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
+using Swashbuckle.AspNetCore.SwaggerUI;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -42,6 +43,11 @@ if (app.Environment.IsDevelopment())
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         await DbSeeder.SeedAsync(db);
     }
+
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "Hotel ERP v1");
+    });
 
     app.MapOpenApi();
     app.MapScalarApiReference();

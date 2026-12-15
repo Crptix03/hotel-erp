@@ -1,4 +1,6 @@
-﻿namespace HotelErp.Api.Extensions;
+﻿using Microsoft.OpenApi;
+
+namespace HotelErp.Api.Extensions;
 
 public static class OpenApiExtensions
 {
@@ -6,20 +8,33 @@ public static class OpenApiExtensions
     {
         services.AddOpenApi(options =>
         {
-            options.AddDocumentTransformer((document, context, ct) =>
+            options.AddDocumentTransformer((document, context, cancellationToken) =>
             {
-                document.Components ??= new Microsoft.OpenApi.OpenApiComponents();
-                document.Components.SecuritySchemes ??=
-                    new Dictionary<string, Microsoft.OpenApi.IOpenApiSecurityScheme>();
-                document.Components.SecuritySchemes["Bearer"] = new Microsoft.OpenApi.OpenApiSecurityScheme
+                // 1. The Bearer scheme: this makes the Authorize button appear
+                document.Components ??= new OpenApiComponents();
+                document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+                document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
                 {
-                    Type = Microsoft.OpenApi.SecuritySchemeType.Http,
+                    Type = SecuritySchemeType.Http,
                     Scheme = "bearer",
-                    BearerFormat = "JWT"
+                    BearerFormat = "JWT",
+                    Description = "Paste the token from /api/auth/login (without the word Bearer)"
                 };
+
+                // 2. The requirement: this makes Swagger UI send the token with every request
+                foreach (var operation in document.Paths.Values.SelectMany(path => path.Operations))
+                {
+                    operation.Value.Security ??= [];
+                    operation.Value.Security.Add(new OpenApiSecurityRequirement
+                    {
+                        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                    });
+                }
+
                 return Task.CompletedTask;
             });
         });
+
         return services;
     }
 }

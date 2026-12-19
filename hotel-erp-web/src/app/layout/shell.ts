@@ -1,49 +1,158 @@
-import { Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, ElementRef, HostListener, computed, inject, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
+import { HOTEL_NAME } from '../core/api.config';
 import { AuthService } from '../core/auth.service';
+import { NAV, NavItem } from '../core/nav';
+
+const ROLE_LABELS: Record<string, string> = {
+  Manager: 'Manager',
+  FrontDesk: 'Front Desk',
+  Housekeeping: 'Housekeeping',
+};
 
 @Component({
   selector: 'app-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   template: `
-    <div class="min-h-screen flex bg-slate-100">
-      <aside class="w-64 bg-slate-900 text-slate-200 flex flex-col">
-        <div class="px-6 py-5 border-b border-slate-700">
-          <div class="text-lg font-bold text-white">Gezana Hospitality</div>
-          <div class="text-xs text-slate-400">Hotel Management</div>
+    <div class="min-h-screen lg:flex">
+      <!-- Phones: a green bar with a menu button -->
+      <header class="lg:hidden flex h-14 items-center justify-between bg-forest px-4 text-white">
+        <span class="font-bold">Gezana Hospitality</span>
+        <button type="button" (click)="menuOpen.set(!menuOpen())" class="h-11 px-3 font-semibold">
+          {{ menuOpen() ? 'Close' : 'Menu' }}
+        </button>
+      </header>
+
+      <nav
+        aria-label="Main"
+        class="flex-col bg-forest px-2.5 py-4 text-menu lg:flex lg:w-[220px] lg:shrink-0 lg:min-h-screen"
+        [class.flex]="menuOpen()"
+        [class.hidden]="!menuOpen()"
+      >
+        <div class="hidden px-3 pb-4 text-base font-bold text-white lg:block">Gezana Hospitality</div>
+
+        @for (group of groups(); track group.name) {
+          <div class="px-3 pb-2 pt-7 text-xs font-semibold uppercase tracking-wider text-menu-label">
+            {{ group.name }}
+          </div>
+          @for (item of group.items; track item.path) {
+            <a
+              [routerLink]="'/' + item.path"
+              routerLinkActive="bg-menu-active font-semibold text-white"
+              (click)="menuOpen.set(false)"
+              class="block rounded-md px-3 py-3 hover:bg-forest-dark"
+            >
+              {{ item.label }}
+            </a>
+          }
+        }
+
+        <!-- On phones the user details live at the bottom of the menu -->
+        <div class="mt-auto border-t border-white/20 px-3 pt-4 text-sm lg:hidden">
+          <div class="font-semibold text-white">{{ auth.user()?.name }}</div>
+          <div>{{ roleLabel() }}</div>
+          <a routerLink="/account" (click)="menuOpen.set(false)" class="mt-2 block py-2 underline">My account</a>
+          <button type="button" (click)="auth.logout()" class="block py-2 underline">Sign out</button>
         </div>
+      </nav>
 
-        <nav class="flex-1 px-3 py-4 space-y-1 text-sm">
-          <a
-            routerLink="/dashboard"
-            routerLinkActive="bg-slate-700 text-white"
-            class="block rounded px-3 py-2 hover:bg-slate-800"
-          >
-            Dashboard
-          </a>
-          <span class="block rounded px-3 py-2 text-slate-500">Property &amp; Rooms (soon)</span>
-          <span class="block rounded px-3 py-2 text-slate-500">Rates &amp; Packages (soon)</span>
-          <span class="block rounded px-3 py-2 text-slate-500">Reservations (soon)</span>
-          <span class="block rounded px-3 py-2 text-slate-500">Folio &amp; Billing (soon)</span>
-          <span class="block rounded px-3 py-2 text-slate-500">Guest Services (soon)</span>
-          <span class="block rounded px-3 py-2 text-slate-500">Reports (soon)</span>
-        </nav>
+      <div class="flex min-w-0 flex-1 flex-col">
+        <!-- Desktop top bar -->
+        <header class="hidden h-[52px] items-center gap-4 border-b border-line bg-white px-6 lg:flex">
+          <span class="text-muted">
+            {{ crumb().group }} / <b class="text-ink">{{ crumb().label }}</b>
+          </span>
 
-        <div class="px-6 py-4 border-t border-slate-700 text-sm">
-          <div class="text-white">{{ auth.user()?.name }}</div>
-          <div class="text-xs text-slate-400 mb-2">{{ auth.user()?.role }}</div>
-          <button (click)="auth.logout()" class="text-blue-300 hover:text-white">
-            Sign out
-          </button>
-        </div>
-      </aside>
+          <input
+            #search
+            type="search"
+            aria-label="Search"
+            placeholder="Search guest, room or reservation"
+            class="mx-auto h-[34px] w-full max-w-[420px] rounded-md border border-edge bg-surface-alt px-3"
+          />
 
-      <main class="flex-1 p-8">
-        <router-outlet />
-      </main>
+          <span class="text-[13px] text-muted">Ctrl K</span>
+          <span class="text-[13px] text-muted">{{ hotel }}</span>
+
+          <div class="relative">
+            <button
+              type="button"
+              (click)="userMenu.set(!userMenu())"
+              aria-haspopup="menu"
+              [attr.aria-expanded]="userMenu()"
+              class="h-9 rounded-md px-3 font-semibold hover:bg-page"
+            >
+              {{ auth.user()?.name }}
+              <span class="font-normal text-muted">({{ roleLabel() }})</span>
+            </button>
+
+            @if (userMenu()) {
+              <div role="menu" class="absolute right-0 top-10 z-20 w-48 rounded-lg border border-line bg-white p-1.5 shadow-md">
+                <a routerLink="/account" role="menuitem" (click)="userMenu.set(false)" class="block rounded-md px-2.5 py-2 hover:bg-mint">My account</a>
+                <button type="button" role="menuitem" (click)="auth.logout()" class="block w-full rounded-md px-2.5 py-2 text-left hover:bg-mint">Sign out</button>
+              </div>
+            }
+          </div>
+        </header>
+
+        <main class="flex-1 p-4 lg:px-6 lg:py-5">
+          <router-outlet />
+        </main>
+      </div>
     </div>
   `,
 })
 export class Shell {
   auth = inject(AuthService);
+  private router = inject(Router);
+
+  hotel = HOTEL_NAME;
+  menuOpen = signal(false);
+  userMenu = signal(false);
+  search = viewChild<ElementRef<HTMLInputElement>>('search');
+
+  private url = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url)
+    ),
+    { initialValue: this.router.url }
+  );
+
+  visibleNav = computed(() => NAV.filter((item) => this.auth.hasRole(...item.roles)));
+
+  // The menu items, grouped, in the order of the NAV list
+  groups = computed(() => {
+    const result: { name: string; items: NavItem[] }[] = [];
+    for (const item of this.visibleNav()) {
+      let group = result.find((g) => g.name === item.group);
+      if (!group) {
+        group = { name: item.group, items: [] };
+        result.push(group);
+      }
+      group.items.push(item);
+    }
+    return result;
+  });
+
+  // "Daily work / Reservations" in the top bar
+  crumb = computed(() => {
+    const first = this.url().split('?')[0].split('/')[1];
+    if (first === 'account') return { group: 'Account', label: 'My account' };
+    const item = NAV.find((i) => i.path === first);
+    return { group: item?.group ?? '', label: item?.label ?? '' };
+  });
+
+  roleLabel = computed(() => ROLE_LABELS[this.auth.role() ?? ''] ?? '');
+
+  @HostListener('window:keydown', ['$event'])
+  onKey(e: KeyboardEvent) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      this.search()?.nativeElement.focus();
+    }
+    if (e.key === 'Escape') this.userMenu.set(false);
+  }
 }

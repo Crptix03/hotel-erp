@@ -2,7 +2,11 @@ import { Routes } from '@angular/router';
 import { Login } from './pages/login/login';
 import { Shell } from './layout/shell';
 import { Dashboard } from './pages/dashboard/dashboard';
+import { ComingSoon } from './pages/coming-soon/coming-soon';
 import { authGuard } from './core/auth.guard';
+import { roleGuard } from './core/role.guard';
+import { homeGuard } from './core/home.guard';
+import { EVERYONE, STAFF } from './core/nav';
 
 export const routes: Routes = [
   { path: 'login', component: Login },
@@ -11,8 +15,21 @@ export const routes: Routes = [
     component: Shell,
     canActivate: [authGuard],
     children: [
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
-      { path: 'dashboard', component: Dashboard },
+      // The empty address sends each role to its own first page
+      { path: '', pathMatch: 'full', canActivate: [homeGuard], children: [] },
+
+      { path: 'dashboard', component: Dashboard, canActivate: [roleGuard(...STAFF)] },
+
+      // Placeholders: each later part replaces one of these with the real screen
+      { path: 'reservations', component: ComingSoon, data: { title: 'Reservations' }, canActivate: [roleGuard(...STAFF)] },
+      { path: 'stays', component: ComingSoon, data: { title: 'Stays and bills' }, canActivate: [roleGuard(...STAFF)] },
+      { path: 'guests', component: ComingSoon, data: { title: 'Guests' }, canActivate: [roleGuard(...STAFF)] },
+      { path: 'rooms', component: ComingSoon, data: { title: 'Rooms' }, canActivate: [roleGuard(...EVERYONE)] },
+      { path: 'requests', component: ComingSoon, data: { title: 'Guest requests' }, canActivate: [roleGuard(...EVERYONE)] },
+      { path: 'reports', component: ComingSoon, data: { title: 'Reports' }, canActivate: [roleGuard('Manager')] },
+      { path: 'staff', component: ComingSoon, data: { title: 'Staff' }, canActivate: [roleGuard('Manager')] },
+      { path: 'checkin', component: ComingSoon, data: { title: 'Check-in and out' }, canActivate: [roleGuard(...STAFF)] },
+      { path: 'account', component: ComingSoon, data: { title: 'My account' }, canActivate: [roleGuard(...EVERYONE)] },
     ],
   },
   { path: '**', redirectTo: '' },

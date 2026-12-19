@@ -101,3 +101,32 @@ export interface PerformanceReport {
   daily: DailyPerformance[];
   byRoomType: RoomTypePerformance[];
 }
+
+export interface Guest {
+  id: number;
+  fullName: string;
+  phone: string;
+  email: string | null;
+  idDocumentCount: number;
+}
+
+export interface IdDocument {
+  id: number;
+  guestId: number;
+  idType: string;
+  idNumberMasked: string;
+  issuingCountry: string;
+  expiryDate: string | null;
+  isExpired: boolean;
+  isVerified: boolean;
+  verifiedByName: string | null;
+  verifiedAt: string | null;
+}
+
+export interface GuestDetail {
+  id: number;
+  fullName: string;
+  phone: string;
+  email: string | null;
+  idDocuments: IdDocument[];
+}

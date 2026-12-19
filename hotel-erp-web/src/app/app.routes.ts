@@ -10,6 +10,7 @@ import { EVERYONE, STAFF } from './core/nav';
 import { Home } from './pages/dashboard/home';
 import { Tasks } from './pages/tasks/tasks';
 import { Rooms } from './pages/rooms/rooms';
+import { Guests } from './pages/guests/guests';
 
 export const routes: Routes = [
   { path: 'login', component: Login },
@@ -27,7 +28,7 @@ export const routes: Routes = [
       // Placeholders: each later part replaces one of these with the real screen
       { path: 'reservations', component: ComingSoon, data: { title: 'Reservations' }, canActivate: [roleGuard(...STAFF)] },
       { path: 'stays', component: ComingSoon, data: { title: 'Stays and bills' }, canActivate: [roleGuard(...STAFF)] },
-      { path: 'guests', component: ComingSoon, data: { title: 'Guests' }, canActivate: [roleGuard(...STAFF)] },
+      { path: 'guests', component: Guests, canActivate: [roleGuard(...STAFF)] },
       { path: 'rooms', component: Rooms, canActivate: [roleGuard(...EVERYONE)] },
       { path: 'tasks', component: Tasks, canActivate: [roleGuard('Housekeeping')] },
       { path: 'requests', component: ComingSoon, data: { title: 'Guest requests' }, canActivate: [roleGuard(...EVERYONE)] },

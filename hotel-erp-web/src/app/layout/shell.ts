@@ -141,6 +141,7 @@ export class Shell {
   crumb = computed(() => {
     const first = this.url().split('?')[0].split('/')[1];
     if (first === 'account') return { group: 'Account', label: 'My account' };
+    if (first === 'console') return { group: 'Daily work', label: 'Front desk console' };
     const item = NAV.find((i) => i.path === first);
     return { group: item?.group ?? '', label: item?.label ?? '' };
   });

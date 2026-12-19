@@ -65,3 +65,39 @@ export interface StayListItem {
   status: string;
   balance: number;
 }
+export interface PerformanceFigures {
+  availableRoomNights: number;
+  occupiedRoomNights: number;
+  occupancyPercent: number;
+  roomRevenue: number;
+  adr: number;
+  revPar: number;
+}
+
+export interface DailyPerformance {
+  date: string;
+  availableRooms: number;
+  occupiedRooms: number;
+  occupancyPercent: number;
+  roomRevenue: number;
+  adr: number;
+  revPar: number;
+}
+
+export interface RoomTypePerformance {
+  roomTypeId: number;
+  roomTypeName: string;
+  rooms: number;
+  figures: PerformanceFigures;
+}
+
+export interface PerformanceReport {
+  propertyId: number;
+  from: string;
+  to: string;
+  days: number;
+  rooms: number;
+  summary: PerformanceFigures;
+  daily: DailyPerformance[];
+  byRoomType: RoomTypePerformance[];
+}

@@ -7,6 +7,7 @@ import { authGuard } from './core/auth.guard';
 import { roleGuard } from './core/role.guard';
 import { homeGuard } from './core/home.guard';
 import { EVERYONE, STAFF } from './core/nav';
+import { Home } from './pages/dashboard/home';
 
 export const routes: Routes = [
   { path: 'login', component: Login },
@@ -18,7 +19,8 @@ export const routes: Routes = [
       // The empty address sends each role to its own first page
       { path: '', pathMatch: 'full', canActivate: [homeGuard], children: [] },
 
-      { path: 'dashboard', component: Dashboard, canActivate: [roleGuard(...STAFF)] },
+      { path: 'dashboard', component: Home, canActivate: [roleGuard(...STAFF)] },
+      { path: 'console', component: Dashboard, canActivate: [roleGuard(...STAFF)] },
 
       // Placeholders: each later part replaces one of these with the real screen
       { path: 'reservations', component: ComingSoon, data: { title: 'Reservations' }, canActivate: [roleGuard(...STAFF)] },

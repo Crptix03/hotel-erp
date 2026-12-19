@@ -97,10 +97,18 @@ const ROLE_LABELS: Record<string, string> = {
           </div>
         </header>
 
-        <main class="flex-1 p-4 lg:px-6 lg:py-5">
+        <main class="flex-1 p-4 lg:px-6 lg:py-5" [class.pb-20]="auth.hasRole('Housekeeping')">
           <router-outlet />
         </main>
       </div>
+
+            @if (auth.hasRole('Housekeeping')) {
+        <nav aria-label="Housekeeping" class="fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-white lg:hidden">
+          <a routerLink="/tasks" routerLinkActive="bg-mint font-bold" class="flex-1 py-4 text-center text-ink">Home</a>
+          <a routerLink="/rooms" routerLinkActive="bg-mint font-bold" class="flex-1 py-4 text-center text-ink">Rooms</a>
+          <a routerLink="/requests" routerLinkActive="bg-mint font-bold" class="flex-1 py-4 text-center text-ink">Requests</a>
+        </nav>
+      }
     </div>
   `,
 })

@@ -8,6 +8,7 @@ import { roleGuard } from './core/role.guard';
 import { homeGuard } from './core/home.guard';
 import { EVERYONE, STAFF } from './core/nav';
 import { Home } from './pages/dashboard/home';
+import { Tasks } from './pages/tasks/tasks';
 
 export const routes: Routes = [
   { path: 'login', component: Login },
@@ -27,6 +28,7 @@ export const routes: Routes = [
       { path: 'stays', component: ComingSoon, data: { title: 'Stays and bills' }, canActivate: [roleGuard(...STAFF)] },
       { path: 'guests', component: ComingSoon, data: { title: 'Guests' }, canActivate: [roleGuard(...STAFF)] },
       { path: 'rooms', component: ComingSoon, data: { title: 'Rooms' }, canActivate: [roleGuard(...EVERYONE)] },
+      { path: 'tasks', component: Tasks, canActivate: [roleGuard('Housekeeping')] },
       { path: 'requests', component: ComingSoon, data: { title: 'Guest requests' }, canActivate: [roleGuard(...EVERYONE)] },
       { path: 'reports', component: ComingSoon, data: { title: 'Reports' }, canActivate: [roleGuard('Manager')] },
       { path: 'staff', component: ComingSoon, data: { title: 'Staff' }, canActivate: [roleGuard('Manager')] },

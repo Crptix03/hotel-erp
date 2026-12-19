@@ -21,4 +21,5 @@ export const NAV: NavItem[] = [
   { label: 'Guest requests', path: 'requests', group: 'Rooms', roles: EVERYONE },
   { label: 'Reports', path: 'reports', group: 'Insights', roles: ['Manager'] },
   { label: 'Staff', path: 'staff', group: 'Administration', roles: ['Manager'] },
+  { label: 'My tasks', path: 'tasks', group: 'Rooms', roles: ['Housekeeping'] },
 ];

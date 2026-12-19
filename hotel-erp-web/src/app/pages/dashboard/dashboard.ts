@@ -5,116 +5,196 @@ import { forkJoin } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
 import { PROPERTY_ID } from '../../core/api.config';
 import { friendlyMessage } from '../../core/api-error';
-import { AuthService } from '../../core/auth.service';
 import { hotelToday } from '../../core/dates';
-import { DaySheet, GuestRequest, Paged, Room } from '../../core/models';
+import { DaySheet, GuestRequest, Paged, Room, StayListItem } from '../../core/models';
+
+type Tab = 'arrivals' | 'inhouse' | 'departures' | 'requests';
 
 @Component({
   selector: 'app-dashboard',
   imports: [RouterLink, DatePipe, DecimalPipe],
   template: `
-    <div class="space-y-6">
-      <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 class="text-2xl font-bold">{{ greeting }}, {{ auth.user()?.name }}</h1>
-          <p class="text-sm text-muted mt-1">{{ today | date: 'EEEE, d MMMM y' }}</p>
+          <h1 class="text-xl font-bold">Dashboard</h1>
+          <p class="text-[13px] text-muted">{{ today | date: 'EEEE, d MMMM y' }}</p>
         </div>
-        <div class="flex gap-3">
-          <a routerLink="/reservations" class="h-11 px-5 inline-flex items-center rounded-lg border border-forest text-forest font-semibold hover:bg-mint">Walk-in guest</a>
-          <a routerLink="/reservations" class="h-11 px-5 inline-flex items-center rounded-lg bg-forest text-cream font-semibold hover:bg-forest-dark">New booking</a>
+        <div class="flex gap-2">
+          <a routerLink="/reservations" class="btn-outline">Walk-in</a>
+          <a routerLink="/reservations" class="btn-primary">New booking</a>
         </div>
       </div>
 
       @if (error()) {
-        <div role="alert" class="rounded-lg bg-danger-soft text-danger p-4 flex items-center justify-between gap-4">
+        <div role="alert" class="flex items-center justify-between gap-4 rounded-lg bg-danger-soft p-4 text-danger">
           <span>{{ error() }}</span>
-          <button (click)="load()" class="font-semibold underline">Try again</button>
+          <button type="button" (click)="load()" class="font-semibold underline">Try again</button>
         </div>
       } @else if (loading()) {
         <p class="text-muted">Loading today's picture...</p>
       } @else if (daySheet(); as sheet) {
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="rounded-xl border border-line bg-white p-5">
-            <div class="text-sm text-muted">Rooms in house</div>
-            <div class="text-3xl font-bold">{{ sheet.inHouseRooms }} of {{ rooms().length }}</div>
-          </div>
-          <div class="rounded-xl border border-line bg-white p-5">
-            <div class="text-sm text-muted">Arrivals today</div>
-            <div class="text-3xl font-bold">{{ sheet.arrivals.length }}</div>
-          </div>
-          <div class="rounded-xl border border-line bg-white p-5">
-            <div class="text-sm text-muted">Departures today</div>
-            <div class="text-3xl font-bold">{{ sheet.departures.length }}</div>
-          </div>
-          <div class="rounded-xl border border-line bg-white p-5">
-            <div class="text-sm text-muted">Open guest requests</div>
-            <div class="text-3xl font-bold">{{ openRequests().length }}</div>
+        <!-- Figures: each one opens the list behind it -->
+        <div class="card flex flex-wrap">
+          <button type="button" (click)="tab.set('inhouse')" class="flex flex-col gap-0.5 border-r border-line px-5 py-2.5 text-left text-xs hover:bg-surface-alt">
+            In house<b class="text-xl">{{ inHouse().length }} / {{ rooms().length }}</b>
+          </button>
+          <button type="button" (click)="tab.set('arrivals')" class="flex flex-col gap-0.5 border-r border-line px-5 py-2.5 text-left text-xs hover:bg-surface-alt">
+            Arrivals today<b class="text-xl">{{ sheet.arrivals.length }}</b>
+          </button>
+          <button type="button" (click)="tab.set('departures')" class="flex flex-col gap-0.5 border-r border-line px-5 py-2.5 text-left text-xs hover:bg-surface-alt">
+            Departures today<b class="text-xl">{{ sheet.departures.length }}</b>
+          </button>
+          <button type="button" (click)="tab.set('requests')" class="flex flex-col gap-0.5 border-r border-line px-5 py-2.5 text-left text-xs hover:bg-surface-alt">
+            Open requests<b class="text-xl">{{ openRequests().length }}</b>
+          </button>
+          <div class="flex flex-col gap-0.5 px-5 py-2.5 text-xs">
+            Occupancy<b class="text-xl">{{ occupancy() }}%</b>
           </div>
         </div>
 
-        <section aria-label="Rooms right now" class="rounded-xl border border-line bg-white p-5 space-y-3">
-          <h2 class="font-semibold">Rooms right now</h2>
-          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
-            @for (r of rooms(); track r.id) {
-              <div class="rounded-lg p-3" [class]="roomClass(r.status)">
-                <div class="text-lg font-bold">{{ r.roomNo }}</div>
-                <div class="text-xs">{{ r.status === 'OutOfService' ? 'Out of service' : r.status }}</div>
-              </div>
+        <!-- Alerts: only when something needs attention -->
+        @if (owing().length > 0 || unassigned().length > 0) {
+          <div role="status" class="flex flex-wrap gap-x-7 gap-y-1 rounded-lg border border-[#EBCB9F] bg-amber-soft px-4 py-2 text-[13px] text-amber-ink">
+            @if (owing().length > 0) {
+              <span>
+                <b>{{ plural(owing().length, 'departure') }}</b>
+                still {{ owing().length === 1 ? 'owes' : 'owe' }} {{ owingTotal() | number: '1.0-2' }} ETB
+              </span>
+            }
+            @if (unassigned().length > 0) {
+              <span><b>{{ plural(unassigned().length, 'request') }}</b> not assigned</span>
             }
           </div>
-        </section>
+        }
 
-        <div class="grid lg:grid-cols-3 gap-4">
-          <section aria-label="Arrivals today" class="rounded-xl border border-line bg-white p-5 space-y-3">
-            <h2 class="font-semibold">Arrivals today</h2>
-            @for (a of sheet.arrivals; track a.reservationId) {
-              <div class="flex items-center justify-between gap-3">
-                <div>
-                  <div class="font-semibold">{{ a.guestName }}</div>
-                  <div class="text-sm text-muted">{{ a.roomTypes }}, {{ a.nights }} nights</div>
-                </div>
-                @if (a.status === 'Confirmed') {
-                  <a routerLink="/reservations" class="h-11 px-4 inline-flex items-center rounded-lg bg-forest text-cream text-sm font-semibold hover:bg-forest-dark">Check in</a>
-                } @else {
-                  <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-mint text-forest">{{ a.status === 'CheckedIn' ? 'Checked in' : 'Checked out' }}</span>
+        <div class="grid items-start gap-4 lg:grid-cols-[1fr_310px]">
+          <section class="card min-w-0" aria-label="Today's work">
+            <div role="tablist" class="flex gap-5 border-b border-line px-4">
+              @for (t of tabs(); track t.id) {
+                <button
+                  type="button"
+                  role="tab"
+                  [attr.aria-selected]="tab() === t.id"
+                  (click)="tab.set(t.id)"
+                  class="-mb-px border-b-2 py-2.5"
+                  [class]="tab() === t.id ? 'border-forest font-semibold text-forest' : 'border-transparent text-muted hover:text-ink'"
+                >
+                  {{ t.label }} ({{ t.count }})
+                </button>
+              }
+            </div>
+
+            <div class="overflow-x-auto">
+              @switch (tab()) {
+                @case ('arrivals') {
+                  <table class="table-erp">
+                    <thead>
+                      <tr><th>Guest</th><th>Reservation</th><th>Rooms</th><th>Nights</th><th>Status</th><th class="text-right">Total</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                      @for (a of sheet.arrivals; track a.reservationId) {
+                        <tr>
+                          <td><b>{{ a.guestName }}</b></td>
+                          <td>{{ a.reservationNo }}</td>
+                          <td>{{ a.roomTypes }}</td>
+                          <td>{{ a.nights }}</td>
+                          <td><span [class]="statusPill(a.status)">{{ statusLabel(a.status) }}</span></td>
+                          <td class="text-right">{{ a.totalAmount | number: '1.0-2' }}</td>
+                          <td class="text-right">
+                            @if (a.status === 'Confirmed') {
+                              <a routerLink="/checkin" class="btn-primary">Check in</a>
+                            } @else {
+                              <a routerLink="/stays" class="btn-outline">Open bill</a>
+                            }
+                          </td>
+                        </tr>
+                      } @empty {
+                        <tr><td colspan="7" class="text-muted">No arrivals today.</td></tr>
+                      }
+                    </tbody>
+                  </table>
                 }
-              </div>
-            } @empty {
-              <p class="text-sm text-muted">No arrivals today.</p>
-            }
+                @case ('inhouse') {
+                  <table class="table-erp">
+                    <thead>
+                      <tr><th>Guest</th><th>Room</th><th>Type</th><th>Leaves</th><th class="text-right">Balance</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                      @for (s of inHouse(); track s.id) {
+                        <tr>
+                          <td><b>{{ s.guestName }}</b><div class="text-[13px] text-muted">{{ s.reservationNo }}</div></td>
+                          <td>{{ s.roomNo }}</td>
+                          <td>{{ s.roomTypeName }}</td>
+                          <td>{{ s.checkOutDate | date: 'd MMM' }}</td>
+                          <td class="text-right">{{ s.balance | number: '1.0-2' }}</td>
+                          <td class="text-right"><a routerLink="/stays" class="btn-outline">Open bill</a></td>
+                        </tr>
+                      } @empty {
+                        <tr><td colspan="6" class="text-muted">Nobody is in the hotel right now.</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+                @case ('departures') {
+                  <table class="table-erp">
+                    <thead>
+                      <tr><th>Guest</th><th>Room</th><th>Reservation</th><th class="text-right">Balance due</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                      @for (d of sheet.departures; track d.stayId) {
+                        <tr>
+                          <td><b>{{ d.guestName }}</b></td>
+                          <td>{{ d.roomNo }}</td>
+                          <td>{{ d.reservationNo }}</td>
+                          <td class="text-right">{{ d.balance | number: '1.0-2' }}</td>
+                          <td class="text-right"><a routerLink="/stays" class="btn-outline">Check out</a></td>
+                        </tr>
+                      } @empty {
+                        <tr><td colspan="5" class="text-muted">Nobody is leaving today.</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+                @case ('requests') {
+                  <table class="table-erp">
+                    <thead>
+                      <tr><th>Request</th><th>Room</th><th>Priority</th><th>Status</th><th>Assigned to</th></tr>
+                    </thead>
+                    <tbody>
+                      @for (q of openRequests(); track q.id) {
+                        <tr>
+                          <td><b>{{ q.requestType }}</b><div class="text-[13px] text-muted">{{ q.description }}</div></td>
+                          <td>{{ q.roomNo }}</td>
+                          <td><span [class]="priorityPill(q.priority)">{{ q.priority }}</span></td>
+                          <td><span [class]="q.status === 'Open' ? 'pill-ok' : 'pill-info'">{{ q.status === 'InProgress' ? 'In progress' : q.status }}</span></td>
+                          <td [class.text-muted]="!q.assignedToName">{{ q.assignedToName ?? 'Not assigned' }}</td>
+                        </tr>
+                      } @empty {
+                        <tr><td colspan="5" class="text-muted">No open requests.</td></tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+              }
+            </div>
           </section>
 
-          <section aria-label="Departures today" class="rounded-xl border border-line bg-white p-5 space-y-3">
-            <h2 class="font-semibold">Departures today</h2>
-            @for (d of sheet.departures; track d.stayId) {
-              <div class="flex items-center justify-between gap-3">
-                <div>
-                  <div class="font-semibold">{{ d.guestName }}, room {{ d.roomNo }}</div>
-                  <div class="text-sm text-muted">Balance due: {{ d.balance | number: '1.0-2' }} ETB</div>
+          <section class="card p-3.5" aria-label="Rooms">
+            <h2 class="mb-2.5 font-semibold">Rooms</h2>
+            <div class="grid grid-cols-2 gap-2">
+              @for (r of rooms(); track r.id) {
+                <div class="rounded-md border border-edge p-2">
+                  <div><b>{{ r.roomNo }}</b> <span class="text-[13px] text-muted">{{ r.roomTypeName }}</span></div>
+                  <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                    <span [class]="roomPill(r.status)">{{ r.status === 'OutOfService' ? 'Out of service' : r.status }}</span>
+                    @if (guestByRoom().get(r.roomNo); as guest) {
+                      <span class="truncate text-[13px] text-muted">{{ surname(guest) }}</span>
+                    }
+                  </div>
                 </div>
-                <a routerLink="/stays" class="h-11 px-4 inline-flex items-center rounded-lg border border-forest text-forest text-sm font-semibold hover:bg-mint">Check out</a>
-              </div>
-            } @empty {
-              <p class="text-sm text-muted">Nobody is leaving today.</p>
-            }
-          </section>
-
-          <section aria-label="Open guest requests" class="rounded-xl border border-line bg-white p-5 space-y-3">
-            <h2 class="font-semibold">Open guest requests</h2>
-            @for (q of openRequests(); track q.id) {
-              <div class="flex items-center justify-between gap-3">
-                <div>
-                  <div class="font-semibold">{{ q.requestType }}, room {{ q.roomNo }}</div>
-                  <div class="text-sm text-muted">{{ q.assignedToName ? 'Assigned to ' + q.assignedToName : 'Not assigned yet' }}</div>
-                </div>
-                <span class="text-xs font-semibold px-2.5 py-1 rounded-full"
-                      [class]="q.priority === 'High' || q.priority === 'Urgent' ? 'bg-amber-soft text-amber-ink' : 'bg-mint text-forest'">
-                  {{ q.priority }}
-                </span>
-              </div>
-            } @empty {
-              <p class="text-sm text-muted">No open requests.</p>
-            }
+              }
+            </div>
           </section>
         </div>
       }
@@ -123,20 +203,34 @@ import { DaySheet, GuestRequest, Paged, Room } from '../../core/models';
 })
 export class Dashboard {
   private api = inject(ApiClient);
-  auth = inject(AuthService);
 
   today = new Date();
-  greeting = this.today.getHours() < 12 ? 'Good morning' : this.today.getHours() < 18 ? 'Good afternoon' : 'Good evening';
-
+  tab = signal<Tab>('arrivals');
   loading = signal(true);
   error = signal('');
+
   rooms = signal<Room[]>([]);
   daySheet = signal<DaySheet | null>(null);
+  inHouse = signal<StayListItem[]>([]);
   requests = signal<GuestRequest[]>([]);
 
   openRequests = computed(() =>
     this.requests().filter((r) => r.status === 'Open' || r.status === 'InProgress')
   );
+  unassigned = computed(() => this.openRequests().filter((r) => !r.assignedToName));
+  owing = computed(() => (this.daySheet()?.departures ?? []).filter((d) => d.balance > 0));
+  owingTotal = computed(() => this.owing().reduce((sum, d) => sum + d.balance, 0));
+  occupancy = computed(() =>
+    this.rooms().length ? Math.round((this.inHouse().length * 100) / this.rooms().length) : 0
+  );
+  guestByRoom = computed(() => new Map(this.inHouse().map((s) => [s.roomNo, s.guestName])));
+
+  tabs = computed(() => [
+    { id: 'arrivals' as Tab, label: 'Arrivals', count: this.daySheet()?.arrivals.length ?? 0 },
+    { id: 'inhouse' as Tab, label: 'In house', count: this.inHouse().length },
+    { id: 'departures' as Tab, label: 'Departures', count: this.daySheet()?.departures.length ?? 0 },
+    { id: 'requests' as Tab, label: 'Requests', count: this.openRequests().length },
+  ]);
 
   constructor() {
     this.load();
@@ -150,11 +244,13 @@ export class Dashboard {
       rooms: this.api.get<Room[]>('/api/rooms', { propertyId: PROPERTY_ID }),
       daySheet: this.api.get<DaySheet>('/api/reports/day-sheet', { propertyId: PROPERTY_ID, date: hotelToday() }),
       requests: this.api.get<Paged<GuestRequest>>('/api/guest-requests', { propertyId: PROPERTY_ID, pageSize: 100 }),
+      stays: this.api.get<Paged<StayListItem>>('/api/stays', { propertyId: PROPERTY_ID, status: 'CheckedIn', pageSize: 100 }),
     }).subscribe({
       next: (data) => {
         this.rooms.set(data.rooms);
         this.daySheet.set(data.daySheet);
         this.requests.set(data.requests.items);
+        this.inHouse.set(data.stays.items);
         this.loading.set(false);
       },
       error: (err) => {
@@ -164,13 +260,41 @@ export class Dashboard {
     });
   }
 
-  // Status always comes with a word on the chip, the colour only helps
-  roomClass(status: string): string {
+  plural(count: number, word: string): string {
+    return `${count} ${word}${count === 1 ? '' : 's'}`;
+  }
+
+  surname(name: string): string {
+    return name.split(' ').pop() ?? name;
+  }
+
+  // Every status is shown as a pill with a word; the colour only helps
+  statusPill(status: string): string {
     switch (status) {
-      case 'Occupied': return 'bg-forest text-cream';
-      case 'Clean': return 'bg-mint text-forest border border-forest';
-      case 'Dirty': return 'bg-amber-soft text-amber-ink';
-      default: return 'bg-line text-muted';
+      case 'Confirmed': return 'pill-info';
+      case 'CheckedIn': return 'pill-ok';
+      case 'Cancelled': return 'pill-danger';
+      default: return 'pill-neutral';
     }
+  }
+
+  statusLabel(status: string): string {
+    switch (status) {
+      case 'CheckedIn': return 'Checked in';
+      case 'CheckedOut': return 'Checked out';
+      default: return status;
+    }
+  }
+
+  roomPill(status: string): string {
+    switch (status) {
+      case 'Occupied': return 'pill-ok';
+      case 'Dirty': return 'pill-warn';
+      default: return 'pill-neutral';
+    }
+  }
+
+  priorityPill(priority: string): string {
+    return priority === 'High' || priority === 'Urgent' ? 'pill-warn' : 'pill-ok';
   }
 }

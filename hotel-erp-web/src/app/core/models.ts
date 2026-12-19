@@ -54,3 +54,14 @@ export interface GuestRequest {
   assignedToName: string | null;
   charge: number | null;
 }
+export interface StayListItem {
+  id: number;
+  reservationNo: string;
+  guestName: string;
+  roomNo: string;
+  roomTypeName: string;
+  checkOutDate: string;
+  actualCheckIn: string;
+  status: string;
+  balance: number;
+}

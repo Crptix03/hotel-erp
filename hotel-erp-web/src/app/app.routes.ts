@@ -14,6 +14,8 @@ import { Guests } from './pages/guests/guests';
 import { NewBooking } from './pages/reservations/new-booking';
 import { Reservations } from './pages/reservations/reservations';
 import { CheckIn } from './pages/reservations/check-in';
+import { Stays } from './pages/stays/stays';
+import { StayBill } from './pages/stays/stay-bill';
 
 export const routes: Routes = [
   { path: 'login', component: Login },
@@ -33,7 +35,8 @@ export const routes: Routes = [
       { path: 'reservations/new', component: NewBooking, canActivate: [roleGuard(...STAFF)] },
       { path: 'reservations/:id/check-in', component: CheckIn, canActivate: [roleGuard(...STAFF)] },
       { path: 'reservations', component: Reservations, canActivate: [roleGuard(...STAFF)] },
-      { path: 'stays', component: ComingSoon, data: { title: 'Stays and bills' }, canActivate: [roleGuard(...STAFF)] },
+      { path: 'stays', component: Stays, canActivate: [roleGuard(...STAFF)] },
+      { path: 'stays/:id', component: StayBill, canActivate: [roleGuard(...STAFF)] },
       { path: 'guests', component: Guests, canActivate: [roleGuard(...STAFF)] },
       { path: 'rooms', component: Rooms, canActivate: [roleGuard(...EVERYONE)] },
       { path: 'tasks', component: Tasks, canActivate: [roleGuard('Housekeeping')] },

@@ -103,7 +103,7 @@ type Tab = 'arrivals' | 'inhouse' | 'departures' | 'requests';
                           <td class="text-right">{{ a.totalAmount | number: '1.0-2' }}</td>
                           <td class="text-right">
                             @if (a.status === 'Confirmed') {
-                              <a [routerLink]="['/reservations', a.reservationId, 'check-in']" class="btn-primary">Check in</a>
+                              <a routerLink="/checkin" class="btn-primary">Check in</a>
                             } @else {
                               <a routerLink="/stays" class="btn-outline">Open bill</a>
                             }
@@ -128,7 +128,7 @@ type Tab = 'arrivals' | 'inhouse' | 'departures' | 'requests';
                           <td>{{ s.roomTypeName }}</td>
                           <td>{{ s.checkOutDate | date: 'd MMM' }}</td>
                           <td class="text-right">{{ s.balance | number: '1.0-2' }}</td>
-                          <td class="text-right"><a routerLink="/stays" class="btn-outline">Open bill</a></td>
+                          <td class="text-right"><a [routerLink]="['/stays', s.id]" class="btn-outline">Open bill</a></td>
                         </tr>
                       } @empty {
                         <tr><td colspan="6" class="text-muted">Nobody is in the hotel right now.</td></tr>
@@ -148,7 +148,7 @@ type Tab = 'arrivals' | 'inhouse' | 'departures' | 'requests';
                           <td>{{ d.roomNo }}</td>
                           <td>{{ d.reservationNo }}</td>
                           <td class="text-right">{{ d.balance | number: '1.0-2' }}</td>
-                          <td class="text-right"><a routerLink="/stays" class="btn-outline">Check out</a></td>
+                          <td class="text-right"><a [routerLink]="['/stays', d.stayId]" class="btn-outline">Check out</a></td>
                         </tr>
                       } @empty {
                         <tr><td colspan="5" class="text-muted">Nobody is leaving today.</td></tr>

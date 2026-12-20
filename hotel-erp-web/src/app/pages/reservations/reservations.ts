@@ -144,7 +144,7 @@ const STATUSES = [
                 }
               }
               @if (r.status === 'CheckedIn') {
-                <a routerLink="/stays" class="btn-outline">Open bill</a>
+                <a routerLink="/stays" [queryParams]="{ q: r.reservationNo }" class="btn-outline">Open bill</a>
               }
             </div>
           } @else {

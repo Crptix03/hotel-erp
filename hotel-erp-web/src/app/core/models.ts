@@ -53,6 +53,7 @@ export interface GuestRequest {
   status: string;
   assignedToName: string | null;
   charge: number | null;
+  chargePosted: boolean;
 }
 export interface StayListItem {
   id: number;
@@ -248,4 +249,51 @@ export interface CheckInResult {
   reservationNo: string;
   status: string;
   stays: StayInfo[];
+}
+
+export interface FolioLine {
+  id: number;
+  type: string;
+  description: string;
+  amount: number;
+  paymentMethod: string | null;
+  postedAt: string;
+  postedBy: string | null;
+}
+
+export interface Folio {
+  id: number;
+  stayId: number;
+  status: string;
+  payAtCheckout: boolean;
+  reservationNo: string;
+  guestName: string;
+  roomNo: string;
+  roomTypeName: string;
+  propertyName: string;
+  checkInDate: string;
+  checkOutDate: string;
+  lines: FolioLine[];
+  totalCharges: number;
+  totalPayments: number;
+  balance: number;
+  isPaidInFull: boolean;
+}
+
+export interface FinalBill {
+  stayId: number;
+  stayStatus: string;
+  bill: Folio;
+  amountDue: number;
+  canCheckOut: boolean;
+}
+
+export interface CheckOutResult {
+  stayId: number;
+  reservationNo: string;
+  guestName: string;
+  roomNo: string;
+  checkedOutAt: string;
+  reservationStatus: string;
+  receipt: Folio;
 }

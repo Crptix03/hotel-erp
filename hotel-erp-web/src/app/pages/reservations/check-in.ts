@@ -59,7 +59,7 @@ const METHODS = [
             </p>
           }
           <div class="flex flex-wrap gap-2">
-            <a routerLink="/stays" class="btn-primary">Open bill</a>
+            <a [routerLink]="['/stays', done.stays[0].id]" class="btn-primary">Open bill</a>
             <a routerLink="/reservations" class="btn-outline">Back to reservations</a>
             <a routerLink="/dashboard" class="btn-outline">Dashboard</a>
           </div>

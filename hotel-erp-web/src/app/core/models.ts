@@ -178,3 +178,74 @@ export interface Reservation {
   status: string;
   totalAmount: number;
 }
+export interface ReservationListItem {
+  id: number;
+  reservationNo: string;
+  guestName: string;
+  source: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  status: string;
+  totalAmount: number;
+  roomCount: number;
+}
+
+export interface ReservationItem {
+  id: number;
+  roomTypeId: number;
+  roomTypeName: string;
+  ratePlanId: number;
+  ratePlanName: string;
+  roomId: number | null;
+  roomNo: string | null;
+  nights: number;
+  nightlyRate: number;
+  total: number;
+}
+
+export interface ReservationDetail {
+  id: number;
+  reservationNo: string;
+  propertyId: number;
+  propertyName: string;
+  guestId: number;
+  guestName: string;
+  source: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  status: string;
+  totalAmount: number;
+  createdBy: string;
+  items: ReservationItem[];
+}
+
+export interface StayInfo {
+  id: number;
+  reservationId: number;
+  reservationNo: string;
+  guestId: number;
+  guestName: string;
+  roomId: number;
+  roomNo: string;
+  roomTypeName: string;
+  checkInDate: string;
+  checkOutDate: string;
+  actualCheckIn: string;
+  actualCheckOut: string | null;
+  status: string;
+  idType: string;
+  idNumberMasked: string;
+  idVerifiedBy: string | null;
+  folioId: number;
+  balance: number;
+  payAtCheckout: boolean;
+}
+
+export interface CheckInResult {
+  reservationId: number;
+  reservationNo: string;
+  status: string;
+  stays: StayInfo[];
+}

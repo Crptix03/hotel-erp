@@ -103,7 +103,7 @@ type Tab = 'arrivals' | 'inhouse' | 'departures' | 'requests';
                           <td class="text-right">{{ a.totalAmount | number: '1.0-2' }}</td>
                           <td class="text-right">
                             @if (a.status === 'Confirmed') {
-                              <a routerLink="/checkin" class="btn-primary">Check in</a>
+                              <a [routerLink]="['/reservations', a.reservationId, 'check-in']" class="btn-primary">Check in</a>
                             } @else {
                               <a routerLink="/stays" class="btn-outline">Open bill</a>
                             }

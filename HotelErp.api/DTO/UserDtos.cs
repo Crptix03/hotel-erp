@@ -32,3 +32,4 @@ public class ChangePasswordRequest
 
 // The password hash is never sent out
 public record UserDto(int Id, string Name, string Email, string Role, bool IsActive);
+public record AssigneeDto(int Id, string Name, string Role);

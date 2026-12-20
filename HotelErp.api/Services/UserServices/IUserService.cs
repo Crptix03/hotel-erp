@@ -11,4 +11,5 @@ public interface IUserService
     Task<Result<UserDto>> SetActiveAsync(int id, bool active, int actorId);
     Task<Result<UserDto>> ResetPasswordAsync(int id, ResetPasswordRequest request);
     Task<Result<UserDto>> ChangeOwnPasswordAsync(int userId, ChangePasswordRequest request);
+    Task<Result<List<AssigneeDto>>> ListAssigneesAsync();
 }

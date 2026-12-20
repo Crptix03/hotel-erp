@@ -1,7 +1,7 @@
 @host = http://localhost:5224
-@today = 2026-12-19
-@tomorrow = 2026-12-20
-@dayAfter = 2026-12-21
+@today = 2026-12-03
+@tomorrow = 2026-12-04
+@dayAfter = 2026-12-05
 
 
 ### ===================== AUTH: login, tokens and roles =====================
@@ -3487,6 +3487,46 @@ Content-Type: application/json
 {"currentPassword": "Another@555", "newPassword": "Third@12345"}
 
 
+### ===================== ASSIGNABLE STAFF (used by the frontend to assign guest requests) =====================
+
+### UA-01: The manager lists the active people a request can be assigned to
+# expect: 200
+#   $ has 4 items
+#   $[0].name = "Almaz Tesfaye"
+#   $[0].role = "FrontDesk"
+#   $[3].name = "Hotel Manager"
+#   $[3].id is present
+GET {{host}}/api/users/assignable
+Authorization: Bearer {{token}}
+
+### UA-02: Front desk may list them too
+# expect: 200
+#   $ has 4 items
+GET {{host}}/api/users/assignable
+Authorization: Bearer {{token2}}
+
+### UA-03: Deactivate Dawit
+# expect: 200
+#   $.isActive = false
+POST {{host}}/api/users/{{userB.response.body.$.id}}/deactivate
+Authorization: Bearer {{token}}
+
+### UA-04: A deactivated user is not in the list any more
+# expect: 200
+#   $ has 3 items
+GET {{host}}/api/users/assignable
+Authorization: Bearer {{token}}
+
+### UA-05: Activate Dawit again
+# expect: 200
+#   $.isActive = true
+POST {{host}}/api/users/{{userB.response.body.$.id}}/activate
+Authorization: Bearer {{token}}
+
+### UA-06: No token
+# expect: 401 Auth.Unauthorized
+GET {{host}}/api/users/assignable
+
 ### ===================== MIDDLEWARE AND VALIDATION =====================
 
 ### MW-01: Broken JSON in the body
@@ -3517,4 +3557,3 @@ Authorization: Bearer {{token}}
 # expect: 500 Server.Error
 #   $.traceId is present
 GET {{host}}/api/debug/error
-

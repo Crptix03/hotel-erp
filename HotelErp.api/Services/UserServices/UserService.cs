@@ -176,6 +176,17 @@ public class UserService : IUserService
         return Result<UserDto>.Ok(user.ToDto());
     }
 
+    public async Task<Result<List<AssigneeDto>>> ListAssigneesAsync()
+    {
+        var people = await _db.Users.AsNoTracking()
+            .Where(u => u.IsActive)
+            .OrderBy(u => u.Name)
+            .Select(u => new AssigneeDto(u.Id, u.Name, u.Role))
+            .ToListAsync();
+
+        return Result<List<AssigneeDto>>.Ok(people);
+    }
+
     // ===== helpers =====
 
     private static string NormalizeEmail(string email) => email.Trim().ToLowerInvariant();

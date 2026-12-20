@@ -8220,6 +8220,134 @@ const TESTS = [
         "section": null
     },
     {
+        "id": "UA-01",
+        "title": "The manager lists the active people a request can be assigned to",
+        "method": "GET",
+        "path": "/api/users/assignable",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$",
+                "len",
+                4
+            ],
+            [
+                "$[0].name",
+                "eq",
+                "Almaz Tesfaye"
+            ],
+            [
+                "$[0].role",
+                "eq",
+                "FrontDesk"
+            ],
+            [
+                "$[3].name",
+                "eq",
+                "Hotel Manager"
+            ],
+            [
+                "$[3].id",
+                "exists",
+                null
+            ]
+        ],
+        "section": "ASSIGNABLE STAFF (used by the frontend to assign guest requests)"
+    },
+    {
+        "id": "UA-02",
+        "title": "Front desk may list them too",
+        "method": "GET",
+        "path": "/api/users/assignable",
+        "auth": "f",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$",
+                "len",
+                4
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UA-03",
+        "title": "Deactivate Dawit",
+        "method": "POST",
+        "path": "/api/users/{{userB.response.body.$.id}}/deactivate",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.isActive",
+                "eq",
+                false
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UA-04",
+        "title": "A deactivated user is not in the list any more",
+        "method": "GET",
+        "path": "/api/users/assignable",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$",
+                "len",
+                3
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UA-05",
+        "title": "Activate Dawit again",
+        "method": "POST",
+        "path": "/api/users/{{userB.response.body.$.id}}/activate",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.isActive",
+                "eq",
+                true
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "UA-06",
+        "title": "No token",
+        "method": "GET",
+        "path": "/api/users/assignable",
+        "auth": null,
+        "body": null,
+        "name": null,
+        "status": 401,
+        "code": "Auth.Unauthorized",
+        "checks": [],
+        "section": null
+    },
+    {
         "id": "MW-01",
         "title": "Broken JSON in the body",
         "method": "POST",

@@ -59,4 +59,10 @@ public class UsersController : ApiControllerBase
     [HttpPost("/api/users/me/change-password")]
     public async Task<ActionResult<UserDto>> ChangeOwnPassword(ChangePasswordRequest req) =>
         ToAction(await _users.ChangeOwnPasswordAsync(CurrentUserId(), req));
+
+    // Front desk needs the names to assign guest requests, but may not manage users
+    [Authorize(Roles = Roles.Staff)]
+    [HttpGet("/api/users/assignable")]
+    public async Task<ActionResult<List<AssigneeDto>>> Assignable() =>
+        ToAction(await _users.ListAssigneesAsync());
 }

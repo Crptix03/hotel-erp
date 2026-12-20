@@ -51,9 +51,17 @@ export interface GuestRequest {
   description: string;
   priority: string;
   status: string;
+  requestedAt: string;
+  completedAt: string | null;
+  assignedToId: number | null;
   assignedToName: string | null;
   charge: number | null;
   chargePosted: boolean;
+}
+export interface AssignableUser {
+  id: number;
+  name: string;
+  role: string;
 }
 export interface StayListItem {
   id: number;

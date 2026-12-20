@@ -130,3 +130,51 @@ export interface GuestDetail {
   email: string | null;
   idDocuments: IdDocument[];
 }
+export interface RatePlan {
+  id: number;
+  name: string;
+  mealPlan: string;
+  price: number;
+}
+
+export interface QuoteSummary {
+  ratePlanId: number;
+  ratePlanName: string;
+  total: number;
+  averageNightly: number;
+}
+
+export interface RoomTypeAvailability {
+  roomTypeId: number;
+  roomTypeName: string;
+  description: string | null;
+  bedType: string;
+  bedCount: number;
+  maxAdults: number;
+  maxChildren: number;
+  baseRate: number;
+  totalRooms: number;
+  reserved: number;
+  available: number;
+  quote: QuoteSummary | null;
+}
+
+export interface Availability {
+  propertyId: number;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  roomTypes: RoomTypeAvailability[];
+}
+
+export interface Reservation {
+  id: number;
+  reservationNo: string;
+  guestName: string;
+  source: string;
+  checkIn: string;
+  checkOut: string;
+  nights: number;
+  status: string;
+  totalAmount: number;
+}

@@ -21,8 +21,8 @@ type Tab = 'arrivals' | 'inhouse' | 'departures' | 'requests';
           <p class="text-[13px] text-muted">{{ today | date: 'EEEE, d MMMM y' }}</p>
         </div>
         <div class="flex gap-2">
-          <a routerLink="/reservations" class="btn-outline">Walk-in</a>
-          <a routerLink="/reservations" class="btn-primary">New booking</a>
+          <a routerLink="/reservations/new" [queryParams]="{ source: 'WalkIn' }" class="btn-outline">Walk-in</a>
+          <a routerLink="/reservations/new" class="btn-primary">New booking</a>
         </div>
       </div>
 

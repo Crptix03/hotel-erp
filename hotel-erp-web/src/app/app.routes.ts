@@ -17,6 +17,7 @@ import { CheckIn } from './pages/reservations/check-in';
 import { Stays } from './pages/stays/stays';
 import { StayBill } from './pages/stays/stay-bill';
 import { RequestsPage } from './pages/requests/requests';
+import { ReportsPage } from './pages/reports/reports';
 
 export const routes: Routes = [
   { path: 'login', component: Login },
@@ -42,7 +43,7 @@ export const routes: Routes = [
       { path: 'rooms', component: Rooms, canActivate: [roleGuard(...EVERYONE)] },
       { path: 'tasks', component: Tasks, canActivate: [roleGuard('Housekeeping')] },
       { path: 'requests', component: RequestsPage, canActivate: [roleGuard(...EVERYONE)] },
-      { path: 'reports', component: ComingSoon, data: { title: 'Reports' }, canActivate: [roleGuard('Manager')] },
+      { path: 'reports', component: ReportsPage, canActivate: [roleGuard('Manager')] },
       { path: 'staff', component: ComingSoon, data: { title: 'Staff' }, canActivate: [roleGuard('Manager')] },
       { path: 'checkin', component: ComingSoon, data: { title: 'Check-in and out' }, canActivate: [roleGuard(...STAFF)] },
       { path: 'account', component: ComingSoon, data: { title: 'My account' }, canActivate: [roleGuard(...EVERYONE)] },

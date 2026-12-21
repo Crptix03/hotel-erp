@@ -305,3 +305,10 @@ export interface CheckOutResult {
   reservationStatus: string;
   receipt: Folio;
 }
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+  role: string;
+  isActive: boolean;
+}

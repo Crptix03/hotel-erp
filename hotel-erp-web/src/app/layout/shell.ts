@@ -17,6 +17,7 @@ const ROLE_LABELS: Record<string, string> = {
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   template: `
     <div class="min-h-screen lg:flex">
+      <a href="/" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-30 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:font-semibold" (click)="$event.preventDefault(); mainArea.focus()">Skip to content</a>
       <!-- Phones: a green bar with a menu button -->
       <header class="lg:hidden flex h-14 items-center justify-between bg-forest px-4 text-white">
         <span class="font-bold">Gezana Hospitality</span>
@@ -97,7 +98,7 @@ const ROLE_LABELS: Record<string, string> = {
           </div>
         </header>
 
-        <main class="flex-1 p-4 lg:px-6 lg:py-5" [class.pb-20]="auth.hasRole('Housekeeping')">
+        <main #mainArea id="main" tabindex="-1" class="flex-1 p-4 outline-none lg:px-6 lg:py-5" [class.pb-20]="auth.hasRole('Housekeeping')">
           <router-outlet />
         </main>
       </div>

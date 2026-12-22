@@ -61,7 +61,7 @@ const METHODS = [
             <!-- The bill -->
             <section class="card" aria-label="Bill">
               <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                <h2 class="font-semibold">Bill</h2>
+                <div class="flex items-center gap-3"><h2 class="font-semibold">Bill</h2><button type="button" class="text-[13px] font-semibold text-forest underline" (click)="print()">Print</button></div>
                 @if (isOpen()) {
                   <div class="flex flex-wrap gap-2">
                     <button type="button" class="btn-outline" (click)="openPanel('charge')">Add charge</button>
@@ -190,7 +190,7 @@ const METHODS = [
           </div>
 
           <!-- Check out -->
-          <aside class="card space-y-3 p-4" aria-label="Check out">
+          <aside class="card space-y-3 p-4 no-print" aria-label="Check out">
             <h2 class="font-semibold">Check out</h2>
             <div>
               <div class="text-[13px] text-muted">Amount due</div>
@@ -360,6 +360,10 @@ export class StayBill {
         this.saving.set(false);
       },
     });
+  }
+
+  print() {
+    window.print();
   }
 
   // Payments are shown as minus on the bill

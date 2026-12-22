@@ -34,6 +34,12 @@ import { friendlyMessage } from '../../core/api-error';
             <p class="text-muted mt-1">Use the account your manager created for you.</p>
           </div>
 
+          @if (sessionEnded()) {
+            <div role="status" class="rounded-lg bg-amber-soft p-3 text-sm text-amber-ink">
+              Your session ended. Please sign in again.
+            </div>
+          }
+
           @if (error()) {
             <div role="alert" class="rounded-lg bg-danger-soft text-danger p-3 text-sm">
               {{ error() }}
@@ -94,6 +100,11 @@ export class Login {
   password = '';
   error = signal('');
   loading = signal(false);
+  sessionEnded = signal(sessionStorage.getItem('sessionEnded') === '1');
+
+  constructor() {
+    sessionStorage.removeItem('sessionEnded');
+  }
 
   submit() {
     this.error.set('');

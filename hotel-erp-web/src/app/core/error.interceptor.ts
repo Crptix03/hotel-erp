@@ -15,7 +15,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         err.status === 401 &&
         !req.url.endsWith('/api/auth/login')
       ) {
-        auth.logout();
+        auth.logout(true);
       }
       return throwError(() => err);
     })

@@ -41,9 +41,10 @@ export class AuthService {
       );
   }
 
-  logout() {
+    logout(expired = false) {
     localStorage.removeItem('session');
     this.session.set(null);
+    if (expired) sessionStorage.setItem('sessionEnded', '1');
     this.router.navigate(['/login']);
   }
 

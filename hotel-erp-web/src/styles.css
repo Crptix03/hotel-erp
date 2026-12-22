@@ -91,4 +91,18 @@ body {
     border-bottom: 1px solid #eef0ef;
     vertical-align: middle;
   }
+  @media print {
+    nav,
+    header,
+    button,
+    .no-print {
+      display: none !important;
+    }
+    body {
+      background: white;
+    }
+    main {
+      padding: 0 !important;
+    }
+  }
 }

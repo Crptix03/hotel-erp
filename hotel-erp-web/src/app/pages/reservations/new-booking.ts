@@ -9,6 +9,7 @@ import { PROPERTY_ID } from '../../core/api.config';
 import { friendlyMessage } from '../../core/api-error';
 import { addDays, hotelToday } from '../../core/dates';
 import { Availability, Guest, GuestDetail, Paged, RatePlan, Reservation, RoomTypeAvailability } from '../../core/models';
+import { CompareRooms } from './compare-rooms';
 
 const SOURCES = [
   { value: 'Phone', label: 'Phone' },
@@ -18,7 +19,7 @@ const SOURCES = [
 
 @Component({
   selector: 'app-new-booking',
-  imports: [FormsModule, DecimalPipe, RouterLink],
+  imports: [FormsModule, DecimalPipe, RouterLink, CompareRooms],
   template: `
     <div class="space-y-4">
       <h1 class="text-xl font-bold">New booking</h1>
@@ -128,7 +129,9 @@ const SOURCES = [
                 }
               </div>
             </fieldset>
-
+            
+            <app-compare-rooms />
+            
             <!-- 4. Rooms -->
             <section class="card" aria-label="Rooms">
               <div class="px-4 py-3 font-semibold">Rooms available for these dates</div>

@@ -312,3 +312,23 @@ export interface User {
   role: string;
   isActive: boolean;
 }
+export interface Amenity {
+  id: number;
+  name: string;
+  category: string;
+}
+
+export interface RoomTypeInfo {
+  id: number;
+  name: string;
+  description: string | null;
+  bedType: string;
+  bedCount: number;
+  sizeSqm: number;
+  maxAdults: number;
+  maxChildren: number;
+  viewType: string | null;
+  smokingAllowed: boolean;
+  baseRate: number;
+  amenities: Amenity[];
+}

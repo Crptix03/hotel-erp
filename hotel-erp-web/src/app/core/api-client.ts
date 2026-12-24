@@ -23,6 +23,9 @@ export class ApiClient {
   patch<T>(path: string, body: unknown) {
     return this.http.patch<T>(API_URL + path, body);
   }
+  delete<T>(path: string) {
+    return this.http.delete<T>(API_URL + path);
+  }
 
   // Empty filters are left out, so { q: '' } does not become ?q=
   private params(query?: Query) {

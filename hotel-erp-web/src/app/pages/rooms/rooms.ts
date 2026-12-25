@@ -1,17 +1,19 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
 import { ApiClient } from '../../core/api-client';
 import { PROPERTY_ID } from '../../core/api.config';
 import { friendlyMessage } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
-import { Paged, Room, StayListItem } from '../../core/models';
+import { Paged, Room, RoomTypeInfo, StayListItem } from '../../core/models';
 
 type Filter = 'All' | 'Occupied' | 'Clean' | 'Dirty' | 'OutOfService';
+type FormMode = 'none' | 'create' | 'edit';
 
 @Component({
   selector: 'app-rooms',
-  imports: [DatePipe],
+  imports: [DatePipe, FormsModule],
   template: `
     @if (error()) {
       <div role="alert" class="mb-4 flex items-center justify-between gap-3 rounded-lg bg-danger-soft p-3 text-danger">
@@ -69,7 +71,11 @@ type Filter = 'All' | 'Occupied' | 'Clean' | 'Dirty' | 'OutOfService';
       <div class="space-y-4">
         <div class="flex items-center justify-between">
           <h1 class="text-xl font-bold">Rooms</h1>
-          <span class="text-[13px] text-muted">{{ rooms().length }} rooms</span>
+          @if (isManager()) {
+            <button type="button" class="btn-primary" (click)="startAdd()">Add room</button>
+          } @else {
+            <span class="text-[13px] text-muted">{{ rooms().length }} rooms</span>
+          }
         </div>
 
         <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
@@ -89,7 +95,7 @@ type Filter = 'All' | 'Occupied' | 'Clean' | 'Dirty' | 'OutOfService';
                 <div class="mb-1.5 text-[13px] text-muted">Floor {{ floor.number }}</div>
                 <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
                   @for (r of floor.rooms; track r.id) {
-                    <button type="button" (click)="selectedId.set(r.id)"
+                    <button type="button" (click)="select(r)"
                       class="flex flex-col gap-1 rounded-lg bg-white p-2.5 text-left"
                       [class]="selectedId() === r.id ? 'border-2 border-forest' : 'border border-edge hover:bg-surface-alt'">
                       <span><b>{{ r.roomNo }}</b> <span class="text-[13px] text-muted">{{ r.roomTypeName }}</span></span>
@@ -107,7 +113,41 @@ type Filter = 'All' | 'Occupied' | 'Clean' | 'Dirty' | 'OutOfService';
           </section>
 
           <aside class="card space-y-3 p-4" aria-label="Room detail">
-            @if (selected(); as r) {
+            @if (panelError()) {
+              <div role="alert" class="rounded-md bg-danger-soft p-2.5 text-[13px] text-danger">{{ panelError() }}</div>
+            }
+            @if (info()) {
+              <div role="status" class="rounded-md bg-mint p-2.5 text-[13px] text-forest">{{ info() }}</div>
+            }
+
+            @if (formMode() !== 'none') {
+              <!-- Add or edit a room (manager) -->
+              <form class="space-y-2.5" (ngSubmit)="saveRoom()">
+                <b class="text-base">{{ formMode() === 'create' ? 'Add a room' : 'Edit room ' + (selected()?.roomNo ?? '') }}</b>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label for="rmNo" class="mb-1 block text-xs text-muted">Room number</label>
+                    <input id="rmNo" name="rmNo" class="field" required maxlength="20" [(ngModel)]="form.roomNo" />
+                  </div>
+                  <div>
+                    <label for="rmFloor" class="mb-1 block text-xs text-muted">Floor</label>
+                    <input id="rmFloor" name="rmFloor" type="number" min="-5" max="200" class="field" required [(ngModel)]="form.floor" />
+                  </div>
+                  <div class="col-span-2">
+                    <label for="rmType" class="mb-1 block text-xs text-muted">Room type</label>
+                    <select id="rmType" name="rmType" class="field" required [(ngModel)]="form.roomTypeId">
+                      @for (t of types(); track t.id) {
+                        <option [ngValue]="t.id">{{ t.name }}</option>
+                      }
+                    </select>
+                  </div>
+                </div>
+                <div class="flex gap-2">
+                  <button type="submit" class="btn-primary" [disabled]="busy() !== null">Save</button>
+                  <button type="button" class="btn-outline" (click)="cancelForm()">Cancel</button>
+                </div>
+              </form>
+            } @else if (selected(); as r) {
               <div class="flex items-center justify-between">
                 <b class="text-base">Room {{ r.roomNo }}</b>
                 <span [class]="roomPill(r.status)">{{ roomLabel(r.status) }}</span>
@@ -134,9 +174,25 @@ type Filter = 'All' | 'Occupied' | 'Clean' | 'Dirty' | 'OutOfService';
                 <button type="button" class="btn-outline h-10 w-full" [disabled]="busy() !== null" (click)="setStatus(r, 'OutOfService')">Mark out of service</button>
               }
               @if (r.status === 'Occupied') {
-                <p class="text-[13px] text-muted">
-                  An occupied room cannot be changed by hand. It becomes dirty at check-out.
-                </p>
+                <p class="text-[13px] text-muted">An occupied room cannot be changed by hand. It becomes dirty at check-out.</p>
+              }
+
+              @if (isManager()) {
+                <div class="space-y-2 border-t border-line pt-3">
+                  <button type="button" class="btn-outline w-full" (click)="startEdit(r)">Edit room</button>
+                  @if (r.status !== 'Occupied') {
+                    @if (!confirmDelete()) {
+                      <button type="button" class="btn-outline w-full" (click)="confirmDelete.set(true)">Delete room</button>
+                    } @else {
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-[13px] text-danger">Delete room {{ r.roomNo }}?</span>
+                        <button type="button" class="btn-primary" [disabled]="busy() !== null" (click)="remove(r)">Yes</button>
+                        <button type="button" class="btn-outline" (click)="confirmDelete.set(false)">No</button>
+                      </div>
+                    }
+                    <p class="text-xs text-muted">A room that has been used by a booking cannot be deleted. Put it out of service instead.</p>
+                  }
+                </div>
               }
             } @else {
               <p class="text-[13px] text-muted">Select a room to see its details.</p>
@@ -152,16 +208,24 @@ export class Rooms {
   private auth = inject(AuthService);
 
   isHousekeeping = computed(() => this.auth.hasRole('Housekeeping'));
+  isManager = computed(() => this.auth.hasRole('Manager'));
 
   loading = signal(true);
   error = signal('');
   busy = signal<number | null>(null);
+  panelError = signal('');
+  info = signal('');
 
   rooms = signal<Room[]>([]);
   inHouse = signal<StayListItem[]>([]);
+  types = signal<RoomTypeInfo[]>([]);
   filter = signal<Filter>('All');
   selectedId = signal<number | null>(null);
   hkTab = signal<'dirty' | 'all'>('dirty');
+
+  formMode = signal<FormMode>('none');
+  confirmDelete = signal(false);
+  form: { roomNo: string; floor: number | null; roomTypeId: number | null } = { roomNo: '', floor: 1, roomTypeId: null };
 
   count(status: string): number {
     return this.rooms().filter((r) => r.status === status).length;
@@ -186,7 +250,7 @@ export class Rooms {
     }
     return [...floors.entries()]
       .sort((a, b) => a[0] - b[0])
-      .map(([number, rooms]) => ({ number, rooms }));
+      .map(([number, rooms]) => ({ number, rooms: rooms.sort((a, b) => a.roomNo.localeCompare(b.roomNo)) }));
   });
 
   hkRooms = computed(() =>
@@ -200,7 +264,7 @@ export class Rooms {
     this.load();
   }
 
-  load() {
+  load(selectId?: number) {
     this.loading.set(true);
     this.error.set('');
 
@@ -210,10 +274,14 @@ export class Rooms {
       stays: this.isHousekeeping()
         ? of(null)
         : this.api.get<Paged<StayListItem>>('/api/stays', { propertyId: PROPERTY_ID, status: 'CheckedIn', pageSize: 100 }),
+      // The room types are needed only to add or edit a room
+      types: this.isManager() ? this.api.get<RoomTypeInfo[]>('/api/room-types') : of([] as RoomTypeInfo[]),
     }).subscribe({
       next: (data) => {
         this.rooms.set(data.rooms);
         this.inHouse.set(data.stays?.items ?? []);
+        this.types.set([...data.types].sort((a, b) => a.baseRate - b.baseRate));
+        if (selectId) this.selectedId.set(selectId);
         this.loading.set(false);
       },
       error: (err) => {
@@ -223,16 +291,99 @@ export class Rooms {
     });
   }
 
+  private clearMessages(keepInfo = false) {
+    this.panelError.set('');
+    if (!keepInfo) this.info.set('');
+    this.confirmDelete.set(false);
+  }
+
+  select(room: Room) {
+    this.clearMessages();
+    this.formMode.set('none');
+    this.selectedId.set(room.id);
+  }
+
   setStatus(room: Room, status: string) {
     this.busy.set(room.id);
     this.error.set('');
+    this.panelError.set('');
     this.api.patch<Room>(`/api/rooms/${room.id}/status`, { status }).subscribe({
       next: (updated) => {
         this.rooms.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
         this.busy.set(null);
       },
       error: (err) => {
-        this.error.set(friendlyMessage(err));
+        // The desk sees the message beside the room; housekeeping at the top of the list
+        if (this.isHousekeeping()) this.error.set(friendlyMessage(err));
+        else this.panelError.set(friendlyMessage(err));
+        this.busy.set(null);
+      },
+    });
+  }
+
+  // ===== Setup (manager) =====
+
+  startAdd() {
+    this.clearMessages();
+    this.selectedId.set(null);
+    this.form = { roomNo: '', floor: 1, roomTypeId: this.types()[0]?.id ?? null };
+    this.formMode.set('create');
+  }
+
+  startEdit(room: Room) {
+    this.clearMessages();
+    this.form = { roomNo: room.roomNo, floor: room.floor, roomTypeId: room.roomTypeId };
+    this.formMode.set('edit');
+  }
+
+  cancelForm() {
+    this.clearMessages();
+    this.formMode.set('none');
+  }
+
+  saveRoom() {
+    this.busy.set(-1);
+    this.panelError.set('');
+    this.info.set('');
+
+    const body = {
+      propertyId: PROPERTY_ID,
+      roomTypeId: this.form.roomTypeId,
+      roomNo: this.form.roomNo.trim(),
+      floor: this.form.floor,
+    };
+    const creating = this.formMode() === 'create';
+    const request = creating
+      ? this.api.post<Room>('/api/rooms', body)
+      : this.api.put<Room>(`/api/rooms/${this.selectedId()}`, body);
+
+    request.subscribe({
+      next: (saved) => {
+        this.busy.set(null);
+        this.formMode.set('none');
+        this.info.set(creating ? 'Room added. It starts clean.' : 'Saved.');
+        this.load(saved.id);
+      },
+      error: (err) => {
+        this.panelError.set(friendlyMessage(err));
+        this.busy.set(null);
+      },
+    });
+  }
+
+  remove(room: Room) {
+    this.busy.set(room.id);
+    this.panelError.set('');
+    this.api.delete<void>(`/api/rooms/${room.id}`).subscribe({
+      next: () => {
+        this.rooms.update((list) => list.filter((r) => r.id !== room.id));
+        this.selectedId.set(null);
+        this.confirmDelete.set(false);
+        this.info.set('Room deleted.');
+        this.busy.set(null);
+      },
+      error: (err) => {
+        this.panelError.set(friendlyMessage(err));
         this.busy.set(null);
       },
     });

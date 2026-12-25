@@ -149,6 +149,7 @@ const SOURCES = [
                         <td>
                           <b>{{ t.roomTypeName }}</b>
                           <div class="text-[13px] text-muted">{{ t.bedCount }} {{ t.bedType }}, up to {{ t.maxAdults }} adults</div>
+                          <div class="text-[13px] text-muted">{{ included(t) }}</div>
                         </td>
                         <td>{{ t.available }}</td>
                         <td class="text-right">{{ t.quote ? (t.quote.averageNightly | number: '1.0-2') : '-' }}</td>
@@ -390,6 +391,25 @@ export class NewBooking {
 
   count(t: RoomTypeAvailability): number {
     return this.qty()[t.roomTypeId] ?? 0;
+  }
+
+  included(t: RoomTypeAvailability): string {
+    const sorted = [...(this.availability()?.roomTypes ?? [])].sort((a, b) => a.baseRate - b.baseRate);
+    const index = sorted.findIndex((x) => x.roomTypeId === t.roomTypeId);
+    const names = (x: RoomTypeAvailability) => x.amenities.map((m) => m.name);
+
+    if (index <= 0) return this.shorten(names(t), '');
+
+    const before = new Set(names(sorted[index - 1]));
+    const added = names(t).filter((n) => !before.has(n));
+    return added.length > 0
+      ? this.shorten(added, 'Adds ')
+      : `Same amenities as ${sorted[index - 1].roomTypeName}`;
+  }
+
+  private shorten(list: string[], prefix: string): string {
+    if (list.length === 0) return '';
+    return prefix + list.slice(0, 4).join(', ') + (list.length > 4 ? ` and ${list.length - 4} more` : '');
   }
 
   change(t: RoomTypeAvailability, delta: number) {

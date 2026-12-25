@@ -9,6 +9,8 @@ export interface Paged<T> {
 }
 export interface Room {
   id: number;
+  propertyId: number;
+  roomTypeId: number;
   roomTypeName: string;
   roomNo: string;
   floor: number;
@@ -169,6 +171,7 @@ export interface QuoteSummary {
 }
 
 export interface RoomTypeAvailability {
+  amenities: Amenity[];
   roomTypeId: number;
   roomTypeName: string;
   description: string | null;

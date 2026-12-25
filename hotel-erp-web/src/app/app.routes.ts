@@ -21,6 +21,7 @@ import { roleGuard } from './core/role.guard';
 import { homeGuard } from './core/home.guard';
 import { EVERYONE, STAFF } from './core/nav';
 import { RoomTypesPage } from './pages/room-types/room-types';
+import { RatePlansPage } from './pages/rate-plans/rate-plans';
 
 export const routes: Routes = [
   { path: 'login', title: 'Sign in', component: Login },
@@ -51,6 +52,7 @@ export const routes: Routes = [
       { path: 'reports', title: 'Reports', component: ReportsPage, canActivate: [roleGuard('Manager')] },
       { path: 'staff', title: 'Staff', component: StaffPage, canActivate: [roleGuard('Manager')] },
       { path: 'room-types', title: 'Room types', component: RoomTypesPage, canActivate: [roleGuard('Manager')] },
+      { path: 'rate-plans', title: 'Rate plans', component: RatePlansPage, canActivate: [roleGuard('Manager')] },
       { path: 'account', title: 'My account', component: AccountPage, canActivate: [roleGuard(...EVERYONE)] },
     ],
   },

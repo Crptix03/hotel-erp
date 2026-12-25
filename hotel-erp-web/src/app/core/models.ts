@@ -139,11 +139,26 @@ export interface GuestDetail {
   email: string | null;
   idDocuments: IdDocument[];
 }
+export interface RateRule {
+  id: number;
+  ratePlanId: number;
+  ruleType: string;
+  minNights: number;
+  maxNights: number | null;
+  adjustmentType: string;
+  adjustmentValue: number;
+  validFrom: string | null;
+  validTo: string | null;
+}
+
 export interface RatePlan {
   id: number;
   name: string;
   mealPlan: string;
   price: number;
+  validFrom: string;
+  validTo: string;
+  rules: RateRule[];
 }
 
 export interface QuoteSummary {

@@ -12,8 +12,13 @@ public class GuestRequestService : IGuestRequestService
     private const string PriorityMessage = "Unknown priority. Use Low, Normal, High or Urgent";
 
     private readonly AppDbContext _db;
+    private readonly INotificationService _notifications;
 
-    public GuestRequestService(AppDbContext db) => _db = db;
+    public GuestRequestService(AppDbContext db, INotificationService notifications)
+    {
+        _db = db;
+        _notifications = notifications;
+    }
 
     // ===== List =====
 
@@ -123,6 +128,18 @@ public class GuestRequestService : IGuestRequestService
             Charge = request.Charge
         };
         _db.GuestRequests.Add(entity);
+
+        if (priority == RequestPriority.Urgent)
+        {
+            var roomNo = await _db.Stays.AsNoTracking()
+                .Where(s => s.Id == stayId)
+                .Select(s => s.ReservationItem.Room!.RoomNo)
+                .FirstAsync();
+            var title = $"Urgent request: {type}, room {roomNo}";
+            _notifications.NotifyRole(Roles.FrontDesk, NotificationKind.UrgentRequest, title, entity.Description, "/requests");
+            _notifications.NotifyRole(Roles.Manager, NotificationKind.UrgentRequest, title, entity.Description, "/requests");
+        }
+
         await _db.SaveChangesAsync();
 
         var created = await LoadAsync(entity.Id);
@@ -143,8 +160,21 @@ public class GuestRequestService : IGuestRequestService
         if (user is null)
             return Invalid("GuestRequest.UnknownUser", "That staff member does not exist or is not active");
 
+        var changedPerson = entity.AssignedToId != user.Id;
         entity.AssignedToId = user.Id;
         entity.Status = RequestStatus.InProgress;
+
+        // The person who got the work is told about it
+        if (changedPerson)
+        {
+            var roomNo = await _db.GuestRequests.AsNoTracking()
+                .Where(r => r.Id == id)
+                .Select(r => r.Stay.ReservationItem.Room!.RoomNo)
+                .FirstAsync();
+            _notifications.NotifyUser(user.Id, NotificationKind.RequestAssigned,
+                $"New request: {entity.RequestType}, room {roomNo}", entity.Description, "/requests");
+        }
+
         await _db.SaveChangesAsync();
 
         var updated = await LoadAsync(id);

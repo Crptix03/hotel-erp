@@ -8348,6 +8348,618 @@ const TESTS = [
         "section": null
     },
     {
+        "id": "NT-01",
+        "title": "Create a housekeeper, Mulu",
+        "method": "POST",
+        "path": "/api/users",
+        "auth": "m",
+        "body": "{\"name\": \"Mulu Alemu\", \"email\": \"mulu@gezana.local\", \"password\": \"Clean@7777\", \"role\": \"Housekeeping\"}",
+        "name": "userM",
+        "status": 201,
+        "code": null,
+        "checks": [],
+        "section": "NOTIFICATIONS (part 14)"
+    },
+    {
+        "id": "NT-02",
+        "title": "Mulu logs in",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "auth": null,
+        "body": "{\"email\": \"mulu@gezana.local\", \"password\": \"Clean@7777\"}",
+        "name": "loginM",
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.role",
+                "eq",
+                "Housekeeping"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-03",
+        "title": "Her inbox starts empty",
+        "method": "GET",
+        "path": "/api/notifications",
+        "auth": "loginM",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                0
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-04",
+        "title": "Her unread count is 0",
+        "method": "GET",
+        "path": "/api/notifications/unread-count",
+        "auth": "loginM",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.count",
+                "eq",
+                0
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-05",
+        "title": "Front desk marks the dirty room 103 clean",
+        "method": "PATCH",
+        "path": "/api/rooms/3/status",
+        "auth": "f",
+        "body": "{\"status\": \"Clean\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "Clean"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-06",
+        "title": "The front desk is told the room is ready",
+        "method": "GET",
+        "path": "/api/notifications?pageSize=1",
+        "auth": "f",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.items[0].kind",
+                "eq",
+                "RoomClean"
+            ],
+            [
+                "$.items[0].title",
+                "eq",
+                "Room 103 is clean and ready"
+            ],
+            [
+                "$.items[0].detail",
+                "eq",
+                "Standard, floor 1"
+            ],
+            [
+                "$.items[0].linkPath",
+                "eq",
+                "/rooms"
+            ],
+            [
+                "$.items[0].isRead",
+                "eq",
+                false
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-07",
+        "title": "The manager is not told about a clean room",
+        "method": "GET",
+        "path": "/api/notifications?pageSize=1",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.items[0].kind",
+                "neq",
+                "RoomClean"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-08",
+        "title": "An urgent request is logged for the guest in room 101",
+        "method": "POST",
+        "path": "/api/stays/{{stay101d.response.body.$.items[0].id}}/requests",
+        "auth": "m",
+        "body": "{\"requestType\": \"Maintenance\", \"description\": \"Water leak in the bathroom\", \"priority\": \"Urgent\"}",
+        "name": "grU",
+        "status": 201,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "NT-09",
+        "title": "The front desk is told",
+        "method": "GET",
+        "path": "/api/notifications?pageSize=1",
+        "auth": "f",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.items[0].kind",
+                "eq",
+                "UrgentRequest"
+            ],
+            [
+                "$.items[0].title",
+                "eq",
+                "Urgent request: Maintenance, room 101"
+            ],
+            [
+                "$.items[0].detail",
+                "eq",
+                "Water leak in the bathroom"
+            ],
+            [
+                "$.items[0].linkPath",
+                "eq",
+                "/requests"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-10",
+        "title": "The manager is told too",
+        "method": "GET",
+        "path": "/api/notifications?pageSize=1",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.items[0].kind",
+                "eq",
+                "UrgentRequest"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-11",
+        "title": "The request is assigned to Mulu",
+        "method": "POST",
+        "path": "/api/guest-requests/{{grU.response.body.$.id}}/assign",
+        "auth": "m",
+        "body": "{\"userId\": {{userM.response.body.$.id}}}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "InProgress"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-12",
+        "title": "Mulu is told about her new work",
+        "method": "GET",
+        "path": "/api/notifications",
+        "auth": "loginM",
+        "body": null,
+        "name": "inboxM",
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                1
+            ],
+            [
+                "$.items[0].kind",
+                "eq",
+                "RequestAssigned"
+            ],
+            [
+                "$.items[0].title",
+                "eq",
+                "New request: Maintenance, room 101"
+            ],
+            [
+                "$.items[0].linkPath",
+                "eq",
+                "/requests"
+            ],
+            [
+                "$.items[0].isRead",
+                "eq",
+                false
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-13",
+        "title": "Her unread count is 1",
+        "method": "GET",
+        "path": "/api/notifications/unread-count",
+        "auth": "loginM",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.count",
+                "eq",
+                1
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-14",
+        "title": "She reads it",
+        "method": "POST",
+        "path": "/api/notifications/{{inboxM.response.body.$.items[0].id}}/read",
+        "auth": "loginM",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.isRead",
+                "eq",
+                true
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-15",
+        "title": "Her unread count is 0 again",
+        "method": "GET",
+        "path": "/api/notifications/unread-count",
+        "auth": "loginM",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.count",
+                "eq",
+                0
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-16",
+        "title": "The unread list is empty",
+        "method": "GET",
+        "path": "/api/notifications?unreadOnly=true",
+        "auth": "loginM",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                0
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-17",
+        "title": "Somebody else cannot read her notification",
+        "method": "POST",
+        "path": "/api/notifications/{{inboxM.response.body.$.items[0].id}}/read",
+        "auth": "f",
+        "body": null,
+        "name": null,
+        "status": 404,
+        "code": "Notification.NotFound",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "NT-18",
+        "title": "Front desk marks everything as read",
+        "method": "POST",
+        "path": "/api/notifications/read-all",
+        "auth": "f",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.updated",
+                "exists",
+                null
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-19",
+        "title": "The front desk has nothing unread",
+        "method": "GET",
+        "path": "/api/notifications/unread-count",
+        "auth": "f",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.count",
+                "eq",
+                0
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-20",
+        "title": "Assigning to the same person again",
+        "method": "POST",
+        "path": "/api/guest-requests/{{grU.response.body.$.id}}/assign",
+        "auth": "m",
+        "body": "{\"userId\": {{userM.response.body.$.id}}}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "NT-21",
+        "title": "It does not tell her twice",
+        "method": "GET",
+        "path": "/api/notifications",
+        "auth": "loginM",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.total",
+                "eq",
+                1
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-22",
+        "title": "A booking for a future date",
+        "method": "POST",
+        "path": "/api/reservations",
+        "auth": "m",
+        "body": "{\"propertyId\": 1, \"guestId\": {{guestA.response.body.$.id}}, \"source\": \"Phone\", \"checkIn\": \"2029-05-01\", \"checkOut\": \"2029-05-03\", \"items\": [{\"roomTypeId\": 1, \"ratePlanId\": 1, \"quantity\": 1}]}",
+        "name": "bookN",
+        "status": 201,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "NT-23",
+        "title": "It is cancelled",
+        "method": "POST",
+        "path": "/api/reservations/{{bookN.response.body.$.id}}/cancel",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "Cancelled"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-24",
+        "title": "The front desk is told",
+        "method": "GET",
+        "path": "/api/notifications?pageSize=1",
+        "auth": "f",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.items[0].kind",
+                "eq",
+                "BookingCancelled"
+            ],
+            [
+                "$.items[0].linkPath",
+                "eq",
+                "/reservations"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-25",
+        "title": "The manager is told",
+        "method": "GET",
+        "path": "/api/notifications?pageSize=1",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.items[0].kind",
+                "eq",
+                "BookingCancelled"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-26",
+        "title": "The manager puts room 104 out of service",
+        "method": "PATCH",
+        "path": "/api/rooms/4/status",
+        "auth": "m",
+        "body": "{\"status\": \"OutOfService\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "OutOfService"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-27",
+        "title": "The front desk is told",
+        "method": "GET",
+        "path": "/api/notifications?pageSize=1",
+        "auth": "f",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.items[0].kind",
+                "eq",
+                "RoomOutOfService"
+            ],
+            [
+                "$.items[0].title",
+                "eq",
+                "Room 104 is out of service"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-28",
+        "title": "The manager is told too",
+        "method": "GET",
+        "path": "/api/notifications?pageSize=1",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.items[0].kind",
+                "eq",
+                "RoomOutOfService"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-29",
+        "title": "Room 104 goes back to dirty",
+        "method": "PATCH",
+        "path": "/api/rooms/4/status",
+        "auth": "m",
+        "body": "{\"status\": \"Dirty\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "Dirty"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "NT-30",
+        "title": "No token: list",
+        "method": "GET",
+        "path": "/api/notifications",
+        "auth": null,
+        "body": null,
+        "name": null,
+        "status": 401,
+        "code": "Auth.Unauthorized",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "NT-31",
+        "title": "No token: unread count",
+        "method": "GET",
+        "path": "/api/notifications/unread-count",
+        "auth": null,
+        "body": null,
+        "name": null,
+        "status": 401,
+        "code": "Auth.Unauthorized",
+        "checks": [],
+        "section": null
+    },
+    {
         "id": "MW-01",
         "title": "Broken JSON in the body",
         "method": "POST",
@@ -8478,6 +9090,7 @@ function runCheck([path, op, expected], res) {
     const actual = getPath(res.body, path);
     if (op === 'exists') return actual !== undefined && actual !== null ? null : `${path} is missing`;
     if (op === 'len') return Array.isArray(actual) && actual.length === expected ? null : `${path} should have ${expected} items but is ${Array.isArray(actual) ? actual.length + ' items' : JSON.stringify(actual)}`;
+    if (op === 'neq') return !same(actual, expected) ? null : `${path} should not be ${JSON.stringify(expected)}`;
     if (op === 'eq') return same(actual, expected) ? null : `${path} should be ${JSON.stringify(expected)} but is ${JSON.stringify(actual)}`;
     return `unknown check ${op}`;
 }

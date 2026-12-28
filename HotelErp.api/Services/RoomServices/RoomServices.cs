@@ -9,8 +9,13 @@ namespace HotelErp.Api.Services;
 public class RoomService : IRoomService
 {
     private readonly AppDbContext _db;
+    private readonly INotificationService _notifications;
 
-    public RoomService(AppDbContext db) => _db = db;
+    public RoomService(AppDbContext db, INotificationService notifications)
+    {
+        _db = db;
+        _notifications = notifications;
+    }
 
     public async Task<Result<List<RoomDto>>> GetAllAsync(RoomQuery query)
     {
@@ -109,7 +114,21 @@ public class RoomService : IRoomService
         if (room.Status == RoomStatus.Occupied)
             return Result<RoomDto>.Conflict("Room.Occupied", "This room is occupied. Check the guest out first");
 
+        var previous = room.Status;
         room.Status = newStatus;
+
+        // Tell the people who act on it, saved together with the change
+        if (previous == RoomStatus.Dirty && newStatus == RoomStatus.Clean)
+            _notifications.NotifyRole(Roles.FrontDesk, NotificationKind.RoomClean,
+                $"Room {room.RoomNo} is clean and ready", $"{room.RoomType.Name}, floor {room.Floor}", "/rooms");
+
+        if (newStatus == RoomStatus.OutOfService)
+        {
+            var title = $"Room {room.RoomNo} is out of service";
+            _notifications.NotifyRole(Roles.FrontDesk, NotificationKind.RoomOutOfService, title, null, "/rooms");
+            _notifications.NotifyRole(Roles.Manager, NotificationKind.RoomOutOfService, title, null, "/rooms");
+        }
+
         await _db.SaveChangesAsync();
         return Result<RoomDto>.Ok(room.ToDto());
     }

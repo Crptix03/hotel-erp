@@ -12,12 +12,15 @@ public class ReservationService : IReservationService
     private readonly AppDbContext _db;
     private readonly IRateCalculator _calculator;
     private readonly IAvailabilityService _availability;
+    private readonly INotificationService _notifications;
 
-    public ReservationService(AppDbContext db, IRateCalculator calculator, IAvailabilityService availability)
+    public ReservationService(AppDbContext db, IRateCalculator calculator, IAvailabilityService availability,
+        INotificationService notifications)
     {
         _db = db;
         _calculator = calculator;
         _availability = availability;
+        _notifications = notifications;
     }
 
     // ===== List =====
@@ -209,6 +212,12 @@ public class ReservationService : IReservationService
                 $"A {reservation.Status} reservation cannot be cancelled");
 
         reservation.Status = ReservationStatus.Cancelled;
+
+        var title = $"Booking {reservation.ReservationNo} was cancelled";
+        var detail = $"{reservation.CheckInDate:yyyy-MM-dd} to {reservation.CheckOutDate:yyyy-MM-dd}";
+        _notifications.NotifyRole(Roles.FrontDesk, NotificationKind.BookingCancelled, title, detail, "/reservations");
+        _notifications.NotifyRole(Roles.Manager, NotificationKind.BookingCancelled, title, detail, "/reservations");
+
         await _db.SaveChangesAsync();
 
         var updated = await LoadFullAsync(id);

@@ -22,6 +22,8 @@ public class AppDbContext : DbContext
     public DbSet<FolioLine> FolioLines => Set<FolioLine>();
     public DbSet<GuestRequest> GuestRequests => Set<GuestRequest>();
     public DbSet<AppUser> Users => Set<AppUser>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<NotificationRead> NotificationReads => Set<NotificationRead>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -51,5 +53,18 @@ public class AppDbContext : DbContext
         b.Entity<Reservation>()
             .HasOne(r => r.Property).WithMany().HasForeignKey(r => r.PropertyId)
             .OnDelete(DeleteBehavior.Restrict);   // deleting a hotel must never delete its bookings
+
+        b.Entity<Notification>(e =>
+        {
+            e.Property(x => x.TargetRole).HasMaxLength(30);
+            e.Property(x => x.Kind).HasMaxLength(40);
+            e.Property(x => x.Title).HasMaxLength(200);
+            e.Property(x => x.Detail).HasMaxLength(500);
+            e.Property(x => x.LinkPath).HasMaxLength(100);
+            e.HasIndex(x => new { x.TargetRole, x.CreatedAt });
+            e.HasIndex(x => new { x.TargetUserId, x.CreatedAt });
+        });
+
+        b.Entity<NotificationRead>().HasKey(x => new { x.NotificationId, x.UserId });
     }
 }

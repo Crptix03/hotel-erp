@@ -1,7 +1,7 @@
 @host = http://localhost:5224
-@today = 2026-12-03
-@tomorrow = 2026-12-04
-@dayAfter = 2026-12-05
+@today = 2026-12-28
+@tomorrow = 2026-12-29
+@dayAfter = 2026-12-30
 
 
 ### ===================== AUTH: login, tokens and roles =====================
@@ -3527,6 +3527,229 @@ Authorization: Bearer {{token}}
 # expect: 401 Auth.Unauthorized
 GET {{host}}/api/users/assignable
 
+### ===================== NOTIFICATIONS (part 14) =====================
+
+### NT-01: Create a housekeeper, Mulu
+# expect: 201
+# @name userM
+POST {{host}}/api/users
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name": "Mulu Alemu", "email": "mulu@gezana.local", "password": "Clean@7777", "role": "Housekeeping"}
+
+### NT-02: Mulu logs in
+# expect: 200
+#   $.role = "Housekeeping"
+# @name loginM
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{"email": "mulu@gezana.local", "password": "Clean@7777"}
+
+### NT-03: Her inbox starts empty
+# expect: 200
+#   $.total = 0
+GET {{host}}/api/notifications
+Authorization: Bearer {{loginM.response.body.$.token}}
+
+### NT-04: Her unread count is 0
+# expect: 200
+#   $.count = 0
+GET {{host}}/api/notifications/unread-count
+Authorization: Bearer {{loginM.response.body.$.token}}
+
+### NT-05: Front desk marks the dirty room 103 clean
+# expect: 200
+#   $.status = "Clean"
+PATCH {{host}}/api/rooms/3/status
+Authorization: Bearer {{token2}}
+Content-Type: application/json
+
+{"status": "Clean"}
+
+### NT-06: The front desk is told the room is ready
+# expect: 200
+#   $.items[0].kind = "RoomClean"
+#   $.items[0].title = "Room 103 is clean and ready"
+#   $.items[0].detail = "Standard, floor 1"
+#   $.items[0].linkPath = "/rooms"
+#   $.items[0].isRead = false
+GET {{host}}/api/notifications?pageSize=1
+Authorization: Bearer {{token2}}
+
+### NT-07: The manager is not told about a clean room
+# expect: 200
+#   $.items[0].kind is not "RoomClean"
+GET {{host}}/api/notifications?pageSize=1
+Authorization: Bearer {{token}}
+
+### NT-08: An urgent request is logged for the guest in room 101
+# expect: 201
+# @name grU
+POST {{host}}/api/stays/{{stay101d.response.body.$.items[0].id}}/requests
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"requestType": "Maintenance", "description": "Water leak in the bathroom", "priority": "Urgent"}
+
+### NT-09: The front desk is told
+# expect: 200
+#   $.items[0].kind = "UrgentRequest"
+#   $.items[0].title = "Urgent request: Maintenance, room 101"
+#   $.items[0].detail = "Water leak in the bathroom"
+#   $.items[0].linkPath = "/requests"
+GET {{host}}/api/notifications?pageSize=1
+Authorization: Bearer {{token2}}
+
+### NT-10: The manager is told too
+# expect: 200
+#   $.items[0].kind = "UrgentRequest"
+GET {{host}}/api/notifications?pageSize=1
+Authorization: Bearer {{token}}
+
+### NT-11: The request is assigned to Mulu
+# expect: 200
+#   $.status = "InProgress"
+POST {{host}}/api/guest-requests/{{grU.response.body.$.id}}/assign
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"userId": {{userM.response.body.$.id}}}
+
+### NT-12: Mulu is told about her new work
+# expect: 200
+#   $.total = 1
+#   $.items[0].kind = "RequestAssigned"
+#   $.items[0].title = "New request: Maintenance, room 101"
+#   $.items[0].linkPath = "/requests"
+#   $.items[0].isRead = false
+# @name inboxM
+GET {{host}}/api/notifications
+Authorization: Bearer {{loginM.response.body.$.token}}
+
+### NT-13: Her unread count is 1
+# expect: 200
+#   $.count = 1
+GET {{host}}/api/notifications/unread-count
+Authorization: Bearer {{loginM.response.body.$.token}}
+
+### NT-14: She reads it
+# expect: 200
+#   $.isRead = true
+POST {{host}}/api/notifications/{{inboxM.response.body.$.items[0].id}}/read
+Authorization: Bearer {{loginM.response.body.$.token}}
+
+### NT-15: Her unread count is 0 again
+# expect: 200
+#   $.count = 0
+GET {{host}}/api/notifications/unread-count
+Authorization: Bearer {{loginM.response.body.$.token}}
+
+### NT-16: The unread list is empty
+# expect: 200
+#   $.total = 0
+GET {{host}}/api/notifications?unreadOnly=true
+Authorization: Bearer {{loginM.response.body.$.token}}
+
+### NT-17: Somebody else cannot read her notification
+# expect: 404 Notification.NotFound
+POST {{host}}/api/notifications/{{inboxM.response.body.$.items[0].id}}/read
+Authorization: Bearer {{token2}}
+
+### NT-18: Front desk marks everything as read
+# expect: 200
+#   $.updated is present
+POST {{host}}/api/notifications/read-all
+Authorization: Bearer {{token2}}
+
+### NT-19: The front desk has nothing unread
+# expect: 200
+#   $.count = 0
+GET {{host}}/api/notifications/unread-count
+Authorization: Bearer {{token2}}
+
+### NT-20: Assigning to the same person again
+# expect: 200
+POST {{host}}/api/guest-requests/{{grU.response.body.$.id}}/assign
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"userId": {{userM.response.body.$.id}}}
+
+### NT-21: It does not tell her twice
+# expect: 200
+#   $.total = 1
+GET {{host}}/api/notifications
+Authorization: Bearer {{loginM.response.body.$.token}}
+
+### NT-22: A booking for a future date
+# expect: 201
+# @name bookN
+POST {{host}}/api/reservations
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"propertyId": 1, "guestId": {{guestA.response.body.$.id}}, "source": "Phone", "checkIn": "2029-05-01", "checkOut": "2029-05-03", "items": [{"roomTypeId": 1, "ratePlanId": 1, "quantity": 1}]}
+
+### NT-23: It is cancelled
+# expect: 200
+#   $.status = "Cancelled"
+POST {{host}}/api/reservations/{{bookN.response.body.$.id}}/cancel
+Authorization: Bearer {{token}}
+
+### NT-24: The front desk is told
+# expect: 200
+#   $.items[0].kind = "BookingCancelled"
+#   $.items[0].linkPath = "/reservations"
+GET {{host}}/api/notifications?pageSize=1
+Authorization: Bearer {{token2}}
+
+### NT-25: The manager is told
+# expect: 200
+#   $.items[0].kind = "BookingCancelled"
+GET {{host}}/api/notifications?pageSize=1
+Authorization: Bearer {{token}}
+
+### NT-26: The manager puts room 104 out of service
+# expect: 200
+#   $.status = "OutOfService"
+PATCH {{host}}/api/rooms/4/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"status": "OutOfService"}
+
+### NT-27: The front desk is told
+# expect: 200
+#   $.items[0].kind = "RoomOutOfService"
+#   $.items[0].title = "Room 104 is out of service"
+GET {{host}}/api/notifications?pageSize=1
+Authorization: Bearer {{token2}}
+
+### NT-28: The manager is told too
+# expect: 200
+#   $.items[0].kind = "RoomOutOfService"
+GET {{host}}/api/notifications?pageSize=1
+Authorization: Bearer {{token}}
+
+### NT-29: Room 104 goes back to dirty
+# expect: 200
+#   $.status = "Dirty"
+PATCH {{host}}/api/rooms/4/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"status": "Dirty"}
+
+### NT-30: No token: list
+# expect: 401 Auth.Unauthorized
+GET {{host}}/api/notifications
+
+### NT-31: No token: unread count
+# expect: 401 Auth.Unauthorized
+GET {{host}}/api/notifications/unread-count
+
 ### ===================== MIDDLEWARE AND VALIDATION =====================
 
 ### MW-01: Broken JSON in the body
@@ -3557,3 +3780,4 @@ Authorization: Bearer {{token}}
 # expect: 500 Server.Error
 #   $.traceId is present
 GET {{host}}/api/debug/error
+

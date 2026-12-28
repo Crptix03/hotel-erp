@@ -350,3 +350,12 @@ export interface RoomTypeInfo {
   baseRate: number;
   amenities: Amenity[];
 }
+export interface AppNotification {
+  id: number;
+  kind: string;
+  title: string;
+  detail: string | null;
+  linkPath: string;
+  createdAt: string;
+  isRead: boolean;
+}

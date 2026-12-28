@@ -1,10 +1,12 @@
-import { Component, ElementRef, HostListener, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { HOTEL_NAME } from '../core/api.config';
 import { AuthService } from '../core/auth.service';
 import { NAV, NavItem } from '../core/nav';
+import { NotificationBell } from './notification-bell';
+import { NotificationsService } from '../core/notifications.service';
 
 const ROLE_LABELS: Record<string, string> = {
   Manager: 'Manager',
@@ -14,16 +16,19 @@ const ROLE_LABELS: Record<string, string> = {
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationBell],
   template: `
     <div class="min-h-screen lg:flex">
       <a href="/" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-30 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:font-semibold" (click)="$event.preventDefault(); mainArea.focus()">Skip to content</a>
       <!-- Phones: a green bar with a menu button -->
       <header class="lg:hidden flex h-14 items-center justify-between bg-forest px-4 text-white">
         <span class="font-bold">Gezana Hospitality</span>
-        <button type="button" (click)="menuOpen.set(!menuOpen())" class="h-11 px-3 font-semibold">
-          {{ menuOpen() ? 'Close' : 'Menu' }}
-        </button>
+        <div class="flex items-center gap-1">
+          <app-notification-bell tone="light" />
+          <button type="button" (click)="menuOpen.set(!menuOpen())" class="h-11 px-3 font-semibold">
+            {{ menuOpen() ? 'Close' : 'Menu' }}
+          </button>
+        </div>
       </header>
 
       <nav
@@ -76,6 +81,7 @@ const ROLE_LABELS: Record<string, string> = {
 
           <span class="text-[13px] text-muted">Ctrl K</span>
           <span class="text-[13px] text-muted">{{ hotel }}</span>
+          <app-notification-bell />
 
           <div class="relative">
             <button
@@ -113,11 +119,19 @@ const ROLE_LABELS: Record<string, string> = {
     </div>
   `,
 })
-export class Shell {
+export class Shell implements OnDestroy {
   auth = inject(AuthService);
   private router = inject(Router);
-
   hotel = HOTEL_NAME;
+  private notifications = inject(NotificationsService);
+
+  constructor() {
+    this.notifications.start();
+  }
+
+  ngOnDestroy() {
+    this.notifications.stop();
+  }
   menuOpen = signal(false);
   userMenu = signal(false);
   search = viewChild<ElementRef<HTMLInputElement>>('search');

@@ -15,6 +15,7 @@ export const NAV: NavItem[] = [
   { label: 'Dashboard', path: 'dashboard', group: 'Daily work', roles: STAFF },
   { label: 'Reservations', path: 'reservations', group: 'Daily work', roles: STAFF },
   { label: 'Check-in and out', path: 'checkin', group: 'Daily work', roles: STAFF },
+  { label: 'Calendar', path: 'calendar', group: 'Daily work', roles: STAFF },
   { label: 'Guests', path: 'guests', group: 'Guests', roles: STAFF },
   { label: 'Stays and bills', path: 'stays', group: 'Guests', roles: STAFF },
   { label: 'Room types', path: 'room-types', group: 'Administration', roles: ['Manager'] },

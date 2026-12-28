@@ -33,7 +33,7 @@ const STATUSES = [
       <div class="flex flex-wrap items-end gap-2.5">
         <div>
           <label for="q" class="mb-1 block text-xs text-muted">Guest or number</label>
-          <input id="q" type="search" class="field w-56" placeholder="Search" (input)="search$.next($any($event.target).value)" />
+          <input id="q" type="search" class="field w-56" placeholder="Search" [value]="q()" (input)="search$.next($any($event.target).value)" />
         </div>
         <div>
           <label for="status" class="mb-1 block text-xs text-muted">Status</label>
@@ -189,6 +189,7 @@ export class Reservations {
   constructor() {
     // A link such as /reservations?status=Confirmed opens with that filter
     this.status.set(this.route.snapshot.queryParamMap.get('status') ?? '');
+    this.q.set(this.route.snapshot.queryParamMap.get('q') ?? '');
 
     this.search$
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())

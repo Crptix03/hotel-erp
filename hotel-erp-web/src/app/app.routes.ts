@@ -22,6 +22,7 @@ import { homeGuard } from './core/home.guard';
 import { EVERYONE, STAFF } from './core/nav';
 import { RoomTypesPage } from './pages/room-types/room-types';
 import { RatePlansPage } from './pages/rate-plans/rate-plans';
+import { MonthCalendar } from './pages/calendar/month-calendar';
 
 export const routes: Routes = [
   { path: 'login', title: 'Sign in', component: Login },
@@ -40,6 +41,7 @@ export const routes: Routes = [
       { path: 'reservations/:id/check-in', title: 'Check in', component: CheckIn, canActivate: [roleGuard(...STAFF)] },
       { path: 'reservations', title: 'Reservations', component: Reservations, canActivate: [roleGuard(...STAFF)] },
       { path: 'checkin', title: 'Check-in and out', component: CheckInOut, canActivate: [roleGuard(...STAFF)] },
+      { path: 'calendar', title: 'Calendar', component: MonthCalendar, canActivate: [roleGuard(...STAFF)] },
 
       { path: 'guests', title: 'Guests', component: Guests, canActivate: [roleGuard(...STAFF)] },
       { path: 'stays', title: 'Stays and bills', component: Stays, canActivate: [roleGuard(...STAFF)] },

@@ -7,6 +7,7 @@ import { PROPERTY_ID } from '../../core/api.config';
 import { friendlyMessage } from '../../core/api-error';
 import { addDays, hotelToday } from '../../core/dates';
 import { Paged, ReservationListItem, Room } from '../../core/models';
+import { CalendarTabs } from './calendar-tabs';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -21,7 +22,7 @@ interface Cell {
 
 @Component({
   selector: 'app-month-calendar',
-  imports: [DatePipe, RouterLink],
+  imports: [DatePipe, RouterLink, CalendarTabs],
   template: `
     <div class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
@@ -33,6 +34,7 @@ interface Cell {
           <button type="button" class="btn-outline" (click)="goToday()">Today</button>
         </div>
       </div>
+      <app-calendar-tabs />
 
       @if (error()) {
         <div role="alert" class="flex items-center justify-between gap-3 rounded-lg bg-danger-soft p-3 text-danger">

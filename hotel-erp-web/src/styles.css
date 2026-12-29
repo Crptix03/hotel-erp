@@ -91,18 +91,27 @@ body {
     border-bottom: 1px solid #eef0ef;
     vertical-align: middle;
   }
-  @media print {
-    nav,
-    header,
-    button,
-    .no-print {
-      display: none !important;
-    }
-    body {
-      background: white;
-    }
-    main {
-      padding: 0 !important;
-    }
+  .day-lines {
+    background-image: repeating-linear-gradient(
+      to right,
+      transparent 0,
+      transparent calc(100% / 14 - 1px),
+      var(--color-line) calc(100% / 14 - 1px),
+      var(--color-line) calc(100% / 14)
+    );
+  }
+}
+@media print {
+  nav,
+  header,
+  button,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+  main {
+    padding: 0 !important;
   }
 }

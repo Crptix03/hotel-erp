@@ -1,5 +1,8 @@
-import { Component, ElementRef, HostListener, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { ApiClient } from '../core/api-client';
+import { friendlyMessage } from '../core/api-error';
+import { AuthService } from '../core/auth.service';
 import { AppNotification } from '../core/models';
 import { NotificationsService } from '../core/notifications.service';
 
@@ -61,8 +64,8 @@ import { NotificationsService } from '../core/notifications.service';
                 <button type="button" class="block w-full px-4 py-3 text-left hover:bg-surface-alt" (click)="openItem(n)">
                   <div class="flex items-start gap-2">
                     @if (!n.isRead) {
-                      <span class="mt-0.5 shrink-0" [class]="n.kind === 'UrgentRequest' ? 'pill-warn' : 'pill-ok'">
-                        {{ n.kind === 'UrgentRequest' ? 'New, urgent' : 'New' }}
+                      <span class="mt-0.5 shrink-0" [class]="isUrgent(n) ? 'pill-warn' : 'pill-ok'">
+                        {{ isUrgent(n) ? 'New, urgent' : 'New' }}
                       </span>
                     }
                     <div class="min-w-0">
@@ -83,6 +86,17 @@ import { NotificationsService } from '../core/notifications.service';
               }
             }
           </ul>
+
+          @if (isManager()) {
+            <div class="border-t border-line px-4 py-2.5 text-[13px]">
+              <button type="button" class="font-semibold text-forest underline" [disabled]="checking()" (click)="runChecks()">
+                {{ checking() ? 'Checking...' : 'Run the checks now' }}
+              </button>
+              @if (checkMessage()) {
+                <span class="ml-2 text-muted" role="status">{{ checkMessage() }}</span>
+              }
+            </div>
+          }
         </div>
       }
     </div>
@@ -91,6 +105,8 @@ import { NotificationsService } from '../core/notifications.service';
 export class NotificationBell {
   readonly service = inject(NotificationsService);
   private router = inject(Router);
+  private api = inject(ApiClient);
+  private auth = inject(AuthService);
   private host = inject(ElementRef) as ElementRef<HTMLElement>;
 
   // 'light' is the white bell on the green bar of a phone
@@ -98,9 +114,14 @@ export class NotificationBell {
   open = signal(false);
   tab = signal<'unread' | 'all'>('unread');
 
+  isManager = computed(() => this.auth.hasRole('Manager'));
+  checking = signal(false);
+  checkMessage = signal('');
+
   toggle() {
     const next = !this.open();
     this.open.set(next);
+    this.checkMessage.set('');
     this.service.watch(next ? this.tab() : 'none');
   }
 
@@ -118,6 +139,28 @@ export class NotificationBell {
     this.service.markRead(n);
     this.close();
     this.router.navigateByUrl(n.linkPath);
+  }
+
+  // These two need someone to act today
+  isUrgent(n: AppNotification): boolean {
+    return n.kind === 'UrgentRequest' || n.kind === 'NoCleanRoom';
+  }
+
+  // The same check the server runs every 15 minutes, started by hand
+  runChecks() {
+    this.checking.set(true);
+    this.checkMessage.set('');
+    this.api.post<{ created: number }>('/api/notifications/run-checks').subscribe({
+      next: (r) => {
+        this.checkMessage.set(r.created === 0 ? 'Nothing new.' : `${r.created} new ${r.created === 1 ? 'alert' : 'alerts'} sent.`);
+        this.checking.set(false);
+        this.service.refreshCount();
+      },
+      error: (err) => {
+        this.checkMessage.set(friendlyMessage(err));
+        this.checking.set(false);
+      },
+    });
   }
 
   @HostListener('document:click', ['$event'])

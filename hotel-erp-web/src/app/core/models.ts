@@ -15,6 +15,7 @@ export interface Room {
   roomNo: string;
   floor: number;
   status: string;
+  neededToday?: boolean;
 }
 
 export interface Arrival {

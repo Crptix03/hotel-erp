@@ -64,6 +64,9 @@ import { GuestRequest, Paged, Room } from '../../core/models';
               <b>Room {{ room.roomNo }}</b>
               <div class="text-[13px] text-muted">{{ room.roomTypeName }}, floor {{ room.floor }}</div>
               <span class="pill-warn">Dirty</span>
+              @if (room.neededToday) {
+                <span class="pill-warn ml-1.5">Needed today</span>
+              }
             </div>
             <button
               type="button"
@@ -128,7 +131,7 @@ export class Tasks {
       .subscribe({
         next: (data) => {
           this.requests.set(data.requests.items);
-          this.dirtyRooms.set(data.rooms);
+          this.dirtyRooms.set([...data.rooms].sort((a, b) => Number(!!b.neededToday) - Number(!!a.neededToday)));;
           this.loading.set(false);
         },
         error: (err) => {

@@ -47,6 +47,9 @@ type FormMode = 'none' | 'create' | 'edit';
               <b class="text-base">Room {{ r.roomNo }}</b>
               <div class="text-[13px] text-muted">{{ r.roomTypeName }}, floor {{ r.floor }}</div>
               <span [class]="roomPill(r.status)">{{ roomLabel(r.status) }}</span>
+              @if (r.neededToday) {
+                <span class="pill-warn ml-1.5">Needed today</span>
+              }
             </div>
             @if (r.status === 'Dirty') {
               <button type="button" class="btn-primary h-12 px-5 text-[15px]" [disabled]="busy() !== null" (click)="setStatus(r, 'Clean')">
@@ -99,7 +102,12 @@ type FormMode = 'none' | 'create' | 'edit';
                       class="flex flex-col gap-1 rounded-lg bg-white p-2.5 text-left"
                       [class]="selectedId() === r.id ? 'border-2 border-forest' : 'border border-edge hover:bg-surface-alt'">
                       <span><b>{{ r.roomNo }}</b> <span class="text-[13px] text-muted">{{ r.roomTypeName }}</span></span>
-                      <span><span [class]="roomPill(r.status)">{{ roomLabel(r.status) }}</span></span>
+                      <span>
+                        <span [class]="roomPill(r.status)">{{ roomLabel(r.status) }}</span>
+                        @if (r.neededToday) {
+                          <span class="pill-warn ml-1">Needed today</span>
+                        }
+                      </span>
                       @if (guestByRoom().get(r.roomNo); as guest) {
                         <span class="truncate text-[13px] text-muted">{{ surname(guest.guestName) }}</span>
                       }
@@ -153,6 +161,12 @@ type FormMode = 'none' | 'create' | 'edit';
                 <span [class]="roomPill(r.status)">{{ roomLabel(r.status) }}</span>
               </div>
               <div class="text-[13px] text-muted">{{ r.roomTypeName }}, floor {{ r.floor }}</div>
+
+              @if (r.neededToday) {
+                <p class="rounded-md bg-amber-soft p-2.5 text-[13px] text-amber-ink">
+                  Needed today: a guest arrives who needs this kind of room, and not enough clean ones are ready.
+                </p>
+              }
 
               @if (guestByRoom().get(r.roomNo); as guest) {
                 <div class="rounded-md bg-surface-alt p-2.5 text-[13px]">
@@ -253,9 +267,11 @@ export class Rooms {
       .map(([number, rooms]) => ({ number, rooms: rooms.sort((a, b) => a.roomNo.localeCompare(b.roomNo)) }));
   });
 
-  hkRooms = computed(() =>
-    this.hkTab() === 'dirty' ? this.rooms().filter((r) => r.status === 'Dirty') : this.rooms()
-  );
+  hkRooms = computed(() => {
+    const list = this.hkTab() === 'dirty' ? this.rooms().filter((r) => r.status === 'Dirty') : this.rooms();
+    // The rooms needed today come first (the sort keeps the room order otherwise)
+    return [...list].sort((a, b) => Number(!!b.neededToday) - Number(!!a.neededToday));
+  });
 
   selected = computed(() => this.rooms().find((r) => r.id === this.selectedId()) ?? null);
   guestByRoom = computed(() => new Map(this.inHouse().map((s) => [s.roomNo, s])));

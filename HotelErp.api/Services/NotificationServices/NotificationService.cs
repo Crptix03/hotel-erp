@@ -104,4 +104,24 @@ public class NotificationService : INotificationService
 
         return Result<ReadAllResultDto>.Ok(new ReadAllResultDto(unreadIds.Count));
     }
+
+    public async Task<bool> NotifyOnceAsync(
+    string? role, int? userId, string key, string kind, string title, string? detail, string linkPath)
+    {
+        // Already added in this same run, or stored by an earlier one
+        if (_db.Notifications.Local.Any(n => n.DedupeKey == key)) return false;
+        if (await _db.Notifications.AnyAsync(n => n.DedupeKey == key)) return false;
+
+        _db.Notifications.Add(new Notification
+        {
+            TargetRole = role,
+            TargetUserId = userId,
+            DedupeKey = key,
+            Kind = kind,
+            Title = title,
+            Detail = detail,
+            LinkPath = linkPath
+        });
+        return true;
+    }
 }

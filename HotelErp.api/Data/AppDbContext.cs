@@ -63,6 +63,8 @@ public class AppDbContext : DbContext
             e.Property(x => x.LinkPath).HasMaxLength(100);
             e.HasIndex(x => new { x.TargetRole, x.CreatedAt });
             e.HasIndex(x => new { x.TargetUserId, x.CreatedAt });
+            e.Property(x => x.DedupeKey).HasMaxLength(120);
+            e.HasIndex(x => x.DedupeKey).IsUnique();
         });
 
         b.Entity<NotificationRead>().HasKey(x => new { x.NotificationId, x.UserId });

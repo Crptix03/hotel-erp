@@ -6,8 +6,9 @@ public record UnreadCountDto(int Count);
 
 public record ReadAllResultDto(int Updated);
 
-// /api/notifications?unreadOnly=true&page=1&pageSize=20
 public class NotificationQuery : PagedQuery
 {
     public bool? UnreadOnly { get; set; }
 }
+
+public record AlertRunDto(int Created);

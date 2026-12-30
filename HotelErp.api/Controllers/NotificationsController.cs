@@ -10,8 +10,13 @@ namespace HotelErp.Api.Controllers;
 public class NotificationsController : ApiControllerBase
 {
     private readonly INotificationService _notifications;
+    private readonly IAlertService _alerts;
 
-    public NotificationsController(INotificationService notifications) => _notifications = notifications;
+    public NotificationsController(INotificationService notifications, IAlertService alerts)
+    { 
+        _notifications = notifications;
+        _alerts = alerts;
+    }
 
     [HttpGet("/api/notifications")]
     public async Task<ActionResult<PagedResult<NotificationDto>>> List([FromQuery] NotificationQuery query) =>
@@ -29,4 +34,10 @@ public class NotificationsController : ApiControllerBase
     [HttpPost("/api/notifications/read-all")]
     public async Task<ActionResult<ReadAllResultDto>> MarkAllRead() =>
         ToAction(await _notifications.MarkAllReadAsync(CurrentUserId(), CurrentRole()));
+
+    // The same check the background worker runs. "date" previews another day, for example ?date=2026-12-30.
+    [Authorize(Roles = Roles.Manager)]
+    [HttpPost("/api/notifications/run-checks")]
+    public async Task<ActionResult<AlertRunDto>> RunChecks([FromQuery] DateOnly? date) =>
+        ToAction(await _alerts.RunAsync(date));
 }

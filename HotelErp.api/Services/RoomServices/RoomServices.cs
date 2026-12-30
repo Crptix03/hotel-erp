@@ -10,11 +10,13 @@ public class RoomService : IRoomService
 {
     private readonly AppDbContext _db;
     private readonly INotificationService _notifications;
+    private readonly IArrivalDemandService _demand;
 
-    public RoomService(AppDbContext db, INotificationService notifications)
+    public RoomService(AppDbContext db, INotificationService notifications, IArrivalDemandService demand)
     {
         _db = db;
         _notifications = notifications;
+        _demand = demand;
     }
 
     public async Task<Result<List<RoomDto>>> GetAllAsync(RoomQuery query)
@@ -36,7 +38,20 @@ public class RoomService : IRoomService
         }
 
         var list = await rooms.OrderBy(r => r.Property.Name).ThenBy(r => r.RoomNo).ToListAsync();
-        return Result<List<RoomDto>>.Ok(list.Select(r => r.ToDto()).ToList());
+        var dtos = list.Select(r => r.ToDto()).ToList();
+
+        // Housekeeping learns which dirty rooms are needed today, without seeing any booking
+        if (dtos.Any(r => r.Status == nameof(RoomStatus.Dirty)))
+        {
+            var shortages = await _demand.GetShortagesAsync(HotelClock.Today(), query.PropertyId);
+            var needed = shortages
+                .SelectMany(s => s.DirtyRooms.Take(s.Needed - s.CleanRooms))   // as many dirty rooms as are missing
+                .Select(d => d.Id)
+                .ToHashSet();
+            dtos = dtos.Select(r => needed.Contains(r.Id) ? r with { NeededToday = true } : r).ToList();
+        }
+
+        return Result<List<RoomDto>>.Ok(dtos);
     }
 
     public async Task<Dictionary<string, int>> GetSummaryAsync(int? propertyId)

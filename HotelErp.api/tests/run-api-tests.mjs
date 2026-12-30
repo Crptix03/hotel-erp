@@ -8960,6 +8960,399 @@ const TESTS = [
         "section": null
     },
     {
+        "id": "AL-01",
+        "title": "Front desk may not run the checks",
+        "method": "POST",
+        "path": "/api/notifications/run-checks",
+        "auth": "f",
+        "body": null,
+        "name": null,
+        "status": 403,
+        "code": "Auth.Forbidden",
+        "checks": [],
+        "section": "ALERTS AND THE NEEDED-TODAY FLAG (part 15)"
+    },
+    {
+        "id": "AL-02",
+        "title": "A date that is not a date",
+        "method": "POST",
+        "path": "/api/notifications/run-checks?date=banana",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 400,
+        "code": "Validation.Failed",
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "AL-03",
+        "title": "Nothing to report yet",
+        "method": "POST",
+        "path": "/api/notifications/run-checks",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.created",
+                "eq",
+                0
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "AL-04",
+        "title": "A booking for three Standard rooms today (only 2 are clean)",
+        "method": "POST",
+        "path": "/api/reservations",
+        "auth": "m",
+        "body": "{\"propertyId\": 1, \"guestId\": {{guestA.response.body.$.id}}, \"source\": \"Phone\", \"checkIn\": \"{{today}}\", \"checkOut\": \"{{tomorrow}}\", \"items\": [{\"roomTypeId\": 1, \"ratePlanId\": 1, \"quantity\": 3}]}",
+        "name": "bookS",
+        "status": 201,
+        "code": null,
+        "checks": [],
+        "section": null
+    },
+    {
+        "id": "AL-05",
+        "title": "The check finds the shortage: one alert for the desk, one for housekeeping",
+        "method": "POST",
+        "path": "/api/notifications/run-checks",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.created",
+                "eq",
+                2
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "AL-06",
+        "title": "The front desk is told what is missing",
+        "method": "GET",
+        "path": "/api/notifications?pageSize=1",
+        "auth": "f",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.items[0].kind",
+                "eq",
+                "NoCleanRoom"
+            ],
+            [
+                "$.items[0].title",
+                "eq",
+                "Arriving today, 1 more clean Standard room needed"
+            ],
+            [
+                "$.items[0].detail",
+                "eq",
+                "Abebe Kebede"
+            ],
+            [
+                "$.items[0].linkPath",
+                "eq",
+                "/checkin"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "AL-07",
+        "title": "Housekeeping is told which rooms to clean, without any guest name",
+        "method": "GET",
+        "path": "/api/notifications?pageSize=1",
+        "auth": "loginM",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.items[0].kind",
+                "eq",
+                "NoCleanRoom"
+            ],
+            [
+                "$.items[0].title",
+                "eq",
+                "A Standard room is needed today"
+            ],
+            [
+                "$.items[0].detail",
+                "eq",
+                "Rooms to clean: 104"
+            ],
+            [
+                "$.items[0].linkPath",
+                "eq",
+                "/rooms"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "AL-08",
+        "title": "The manager is not told",
+        "method": "GET",
+        "path": "/api/notifications?pageSize=1",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.items[0].kind",
+                "neq",
+                "NoCleanRoom"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "AL-09",
+        "title": "Running the check again creates nothing",
+        "method": "POST",
+        "path": "/api/notifications/run-checks",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.created",
+                "eq",
+                0
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "AL-10",
+        "title": "The housekeeper sees that room 104 is needed today, but not why",
+        "method": "GET",
+        "path": "/api/rooms?status=Dirty",
+        "auth": "loginM",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$",
+                "len",
+                2
+            ],
+            [
+                "$[0].roomNo",
+                "eq",
+                "104"
+            ],
+            [
+                "$[0].neededToday",
+                "eq",
+                true
+            ],
+            [
+                "$[1].roomNo",
+                "eq",
+                "203"
+            ],
+            [
+                "$[1].neededToday",
+                "eq",
+                false
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "AL-11",
+        "title": "The front desk sees the same flag",
+        "method": "GET",
+        "path": "/api/rooms?status=Dirty",
+        "auth": "f",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$[0].neededToday",
+                "eq",
+                true
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "AL-12",
+        "title": "Room 104 is cleaned",
+        "method": "PATCH",
+        "path": "/api/rooms/4/status",
+        "auth": "f",
+        "body": "{\"status\": \"Clean\"}",
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "Clean"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "AL-13",
+        "title": "The flag is gone: three clean rooms are enough",
+        "method": "GET",
+        "path": "/api/rooms?status=Dirty",
+        "auth": "loginM",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$",
+                "len",
+                1
+            ],
+            [
+                "$[0].roomNo",
+                "eq",
+                "203"
+            ],
+            [
+                "$[0].neededToday",
+                "eq",
+                false
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "AL-14",
+        "title": "Preview tomorrow: the check runs for that date",
+        "method": "POST",
+        "path": "/api/notifications/run-checks?date={{tomorrow}}",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.created",
+                "exists",
+                null
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "AL-15",
+        "title": "Whoever leaves tomorrow with money due is reported to the front desk",
+        "method": "GET",
+        "path": "/api/notifications?pageSize=1",
+        "auth": "f",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.items[0].kind",
+                "eq",
+                "OwesAtDeparture"
+            ],
+            [
+                "$.items[0].title",
+                "eq",
+                "Leaving today with money due: room 101"
+            ],
+            [
+                "$.items[0].detail",
+                "eq",
+                "Abebe Kebede, 1580 ETB"
+            ],
+            [
+                "$.items[0].linkPath",
+                "exists",
+                null
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "AL-16",
+        "title": "The manager is not told",
+        "method": "GET",
+        "path": "/api/notifications?pageSize=1",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.items[0].kind",
+                "neq",
+                "OwesAtDeparture"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "AL-17",
+        "title": "The test booking is cancelled",
+        "method": "POST",
+        "path": "/api/reservations/{{bookS.response.body.$.id}}/cancel",
+        "auth": "m",
+        "body": null,
+        "name": null,
+        "status": 200,
+        "code": null,
+        "checks": [
+            [
+                "$.status",
+                "eq",
+                "Cancelled"
+            ]
+        ],
+        "section": null
+    },
+    {
+        "id": "AL-18",
+        "title": "No token",
+        "method": "POST",
+        "path": "/api/notifications/run-checks",
+        "auth": null,
+        "body": null,
+        "name": null,
+        "status": 401,
+        "code": "Auth.Unauthorized",
+        "checks": [],
+        "section": null
+    },
+    {
         "id": "MW-01",
         "title": "Broken JSON in the body",
         "method": "POST",

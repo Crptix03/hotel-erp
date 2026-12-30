@@ -12,6 +12,7 @@ public class Notification
     public string Title { get; set; } = string.Empty;
     public string? Detail { get; set; }
     public string LinkPath { get; set; } = string.Empty;
+    public string? DedupeKey { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }
 

@@ -14,7 +14,7 @@ public class PropertySaveRequest
 
 public record RoomDto(
     int Id, int PropertyId, string PropertyName, int RoomTypeId, string RoomTypeName,
-    string RoomNo, int Floor, string Status);
+    string RoomNo, int Floor, string Status, bool NeededToday = false);
 
 public class RoomSaveRequest
 {

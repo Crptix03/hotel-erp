@@ -7,4 +7,6 @@ public static class NotificationKind
     public const string UrgentRequest = "UrgentRequest";
     public const string RequestAssigned = "RequestAssigned";
     public const string BookingCancelled = "BookingCancelled";
+    public const string NoCleanRoom = "NoCleanRoom";
+    public const string OwesAtDeparture = "OwesAtDeparture";
 }

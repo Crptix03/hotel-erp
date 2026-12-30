@@ -39,6 +39,10 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<INotificationService, NotificationService>();
 
+        services.AddScoped<IArrivalDemandService, ArrivalDemandService>();
+        services.AddScoped<IAlertService, AlertService>();
+        services.AddHostedService<AlertWorker>();
+
         return services;
     }
 }

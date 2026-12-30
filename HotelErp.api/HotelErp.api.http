@@ -1,7 +1,7 @@
 @host = http://localhost:5224
-@today = 2026-12-28
-@tomorrow = 2026-12-29
-@dayAfter = 2026-12-30
+@today = 2026-12-30
+@tomorrow = 2026-12-31
+@dayAfter = 2027-1-01
 
 
 ### ===================== AUTH: login, tokens and roles =====================
@@ -3749,6 +3749,133 @@ GET {{host}}/api/notifications
 ### NT-31: No token: unread count
 # expect: 401 Auth.Unauthorized
 GET {{host}}/api/notifications/unread-count
+
+### ===================== ALERTS AND THE NEEDED-TODAY FLAG (part 15) =====================
+
+### AL-01: Front desk may not run the checks
+# expect: 403 Auth.Forbidden
+POST {{host}}/api/notifications/run-checks
+Authorization: Bearer {{token2}}
+
+### AL-02: A date that is not a date
+# expect: 400 Validation.Failed
+POST {{host}}/api/notifications/run-checks?date=banana
+Authorization: Bearer {{token}}
+
+### AL-03: Nothing to report yet
+# expect: 200
+#   $.created = 0
+POST {{host}}/api/notifications/run-checks
+Authorization: Bearer {{token}}
+
+### AL-04: A booking for three Standard rooms today (only 2 are clean)
+# expect: 201
+# @name bookS
+POST {{host}}/api/reservations
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"propertyId": 1, "guestId": {{guestA.response.body.$.id}}, "source": "Phone", "checkIn": "{{today}}", "checkOut": "{{tomorrow}}", "items": [{"roomTypeId": 1, "ratePlanId": 1, "quantity": 3}]}
+
+### AL-05: The check finds the shortage: one alert for the desk, one for housekeeping
+# expect: 200
+#   $.created = 2
+POST {{host}}/api/notifications/run-checks
+Authorization: Bearer {{token}}
+
+### AL-06: The front desk is told what is missing
+# expect: 200
+#   $.items[0].kind = "NoCleanRoom"
+#   $.items[0].title = "Arriving today, 1 more clean Standard room needed"
+#   $.items[0].detail = "Abebe Kebede"
+#   $.items[0].linkPath = "/checkin"
+GET {{host}}/api/notifications?pageSize=1
+Authorization: Bearer {{token2}}
+
+### AL-07: Housekeeping is told which rooms to clean, without any guest name
+# expect: 200
+#   $.items[0].kind = "NoCleanRoom"
+#   $.items[0].title = "A Standard room is needed today"
+#   $.items[0].detail = "Rooms to clean: 104"
+#   $.items[0].linkPath = "/rooms"
+GET {{host}}/api/notifications?pageSize=1
+Authorization: Bearer {{loginM.response.body.$.token}}
+
+### AL-08: The manager is not told
+# expect: 200
+#   $.items[0].kind is not "NoCleanRoom"
+GET {{host}}/api/notifications?pageSize=1
+Authorization: Bearer {{token}}
+
+### AL-09: Running the check again creates nothing
+# expect: 200
+#   $.created = 0
+POST {{host}}/api/notifications/run-checks
+Authorization: Bearer {{token}}
+
+### AL-10: The housekeeper sees that room 104 is needed today, but not why
+# expect: 200
+#   $ has 2 items
+#   $[0].roomNo = "104"
+#   $[0].neededToday = true
+#   $[1].roomNo = "203"
+#   $[1].neededToday = false
+GET {{host}}/api/rooms?status=Dirty
+Authorization: Bearer {{loginM.response.body.$.token}}
+
+### AL-11: The front desk sees the same flag
+# expect: 200
+#   $[0].neededToday = true
+GET {{host}}/api/rooms?status=Dirty
+Authorization: Bearer {{token2}}
+
+### AL-12: Room 104 is cleaned
+# expect: 200
+#   $.status = "Clean"
+PATCH {{host}}/api/rooms/4/status
+Authorization: Bearer {{token2}}
+Content-Type: application/json
+
+{"status": "Clean"}
+
+### AL-13: The flag is gone: three clean rooms are enough
+# expect: 200
+#   $ has 1 items
+#   $[0].roomNo = "203"
+#   $[0].neededToday = false
+GET {{host}}/api/rooms?status=Dirty
+Authorization: Bearer {{loginM.response.body.$.token}}
+
+### AL-14: Preview tomorrow: the check runs for that date
+# expect: 200
+#   $.created is present
+POST {{host}}/api/notifications/run-checks?date={{tomorrow}}
+Authorization: Bearer {{token}}
+
+### AL-15: Whoever leaves tomorrow with money due is reported to the front desk
+# expect: 200
+#   $.items[0].kind = "OwesAtDeparture"
+#   $.items[0].title = "Leaving today with money due: room 101"
+#   $.items[0].detail = "Abebe Kebede, 1580 ETB"
+#   $.items[0].linkPath is present
+GET {{host}}/api/notifications?pageSize=1
+Authorization: Bearer {{token2}}
+
+### AL-16: The manager is not told
+# expect: 200
+#   $.items[0].kind is not "OwesAtDeparture"
+GET {{host}}/api/notifications?pageSize=1
+Authorization: Bearer {{token}}
+
+### AL-17: The test booking is cancelled
+# expect: 200
+#   $.status = "Cancelled"
+POST {{host}}/api/reservations/{{bookS.response.body.$.id}}/cancel
+Authorization: Bearer {{token}}
+
+### AL-18: No token
+# expect: 401 Auth.Unauthorized
+POST {{host}}/api/notifications/run-checks
 
 ### ===================== MIDDLEWARE AND VALIDATION =====================
 

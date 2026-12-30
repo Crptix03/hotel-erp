@@ -7,6 +7,7 @@ import { PROPERTY_ID } from '../../core/api.config';
 import { friendlyMessage } from '../../core/api-error';
 import { hotelToday } from '../../core/dates';
 import { DaySheet, GuestRequest, Paged, Room, StayListItem } from '../../core/models';
+import { autoRefresh } from '../../core/auto-refresh';
 
 type Tab = 'arrivals' | 'inhouse' | 'departures' | 'requests';
 
@@ -234,11 +235,14 @@ export class Dashboard {
 
   constructor() {
     this.load();
+    autoRefresh(() => this.load(true), 20);
   }
 
-  load() {
-    this.loading.set(true);
-    this.error.set('');
+  load(silent = false) {
+    if (!silent) {
+      this.loading.set(true);
+      this.error.set('');
+    }
 
     forkJoin({
       rooms: this.api.get<Room[]>('/api/rooms', { propertyId: PROPERTY_ID }),
@@ -254,7 +258,7 @@ export class Dashboard {
         this.loading.set(false);
       },
       error: (err) => {
-        this.error.set(friendlyMessage(err));
+        if (!silent) this.error.set(friendlyMessage(err));
         this.loading.set(false);
       },
     });

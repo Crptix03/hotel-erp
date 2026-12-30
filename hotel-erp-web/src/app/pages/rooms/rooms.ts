@@ -7,6 +7,7 @@ import { PROPERTY_ID } from '../../core/api.config';
 import { friendlyMessage } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
 import { Paged, Room, RoomTypeInfo, StayListItem } from '../../core/models';
+import { autoRefresh } from '../../core/auto-refresh';
 
 type Filter = 'All' | 'Occupied' | 'Clean' | 'Dirty' | 'OutOfService';
 type FormMode = 'none' | 'create' | 'edit';
@@ -278,11 +279,18 @@ export class Rooms {
 
   constructor() {
     this.load();
+    // Other people change rooms too (housekeeping, check-in, check-out), so look again every 20 seconds
+    autoRefresh(() => {
+      if (this.busy() === null) this.load(undefined, true);
+    }, 20);
   }
 
-  load(selectId?: number) {
-    this.loading.set(true);
-    this.error.set('');
+  load(selectId?: number, silent = false) {
+    // A silent reload keeps what is on the screen and only swaps in the new data
+    if (!silent) {
+      this.loading.set(true);
+      this.error.set('');
+    }
 
     forkJoin({
       rooms: this.api.get<Room[]>('/api/rooms', { propertyId: PROPERTY_ID }),
@@ -301,7 +309,7 @@ export class Rooms {
         this.loading.set(false);
       },
       error: (err) => {
-        this.error.set(friendlyMessage(err));
+        if (!silent) this.error.set(friendlyMessage(err));
         this.loading.set(false);
       },
     });

@@ -6,6 +6,7 @@ import { PROPERTY_ID } from '../../core/api.config';
 import { friendlyMessage } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
 import { GuestRequest, Paged, Room } from '../../core/models';
+import { autoRefresh } from '../../core/auto-refresh';
 
 @Component({
   selector: 'app-tasks',
@@ -107,11 +108,16 @@ export class Tasks {
 
   constructor() {
     this.load();
+    autoRefresh(() => {
+      if (this.busy() === null) this.load(true);
+    }, 20);
   }
 
-  load() {
-    this.loading.set(true);
-    this.error.set('');
+  load(silent = false) {
+    if (!silent) {
+      this.loading.set(true);
+      this.error.set('');
+    }
 
     // First who am I, then the requests assigned to me and the dirty rooms
     this.api
@@ -135,7 +141,7 @@ export class Tasks {
           this.loading.set(false);
         },
         error: (err) => {
-          this.error.set(friendlyMessage(err));
+          if (!silent) this.error.set(friendlyMessage(err));
           this.loading.set(false);
         },
       });

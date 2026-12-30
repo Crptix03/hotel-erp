@@ -7,6 +7,7 @@ import { PROPERTY_ID } from '../../core/api.config';
 import { friendlyMessage } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
 import { AssignableUser, GuestRequest, Paged, StayListItem } from '../../core/models';
+import { autoRefresh } from '../../core/auto-refresh';
 
 type Filter = 'Open' | 'InProgress' | 'Completed' | 'Cancelled' | 'All';
 
@@ -315,11 +316,16 @@ export class RequestsPage {
 
   constructor() {
     this.load();
+    autoRefresh(() => {
+      if (!this.busy()) this.load(true);
+    }, 20)
   }
 
-  load() {
-    this.loading.set(true);
-    this.error.set('');
+  load(silent = false) {
+    if (!silent) {
+      this.loading.set(true);
+      this.error.set('');
+    }
 
     if (this.isHousekeeping()) {
       // Housekeeping sees only what is assigned to them

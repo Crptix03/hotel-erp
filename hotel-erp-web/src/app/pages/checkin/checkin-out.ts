@@ -6,6 +6,7 @@ import { PROPERTY_ID } from '../../core/api.config';
 import { friendlyMessage } from '../../core/api-error';
 import { hotelToday } from '../../core/dates';
 import { DaySheet } from '../../core/models';
+import { autoRefresh } from '../../core/auto-refresh';
 
 @Component({
   selector: 'app-check-in-out',
@@ -83,11 +84,14 @@ export class CheckInOut {
 
   constructor() {
     this.load();
+    autoRefresh(() => this.load(true), 30);
   }
 
-  load() {
-    this.loading.set(true);
-    this.error.set('');
+  load(silent = false) {
+    if (!silent) {
+      this.loading.set(true);
+      this.error.set('');
+    }
     this.api
       .get<DaySheet>('/api/reports/day-sheet', { propertyId: PROPERTY_ID, date: hotelToday() })
       .subscribe({
